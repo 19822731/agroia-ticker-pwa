@@ -9,6 +9,7 @@ import MacroIndicators from "@/components/MacroIndicators";
 import InternationalMarkets from "@/components/InternationalMarkets";
 import MarketRationale from "@/components/MarketRationale";
 import WhatsAppAlerts from "@/components/WhatsAppAlerts";
+import PlacaWhatsApp from "@/components/PlacaWhatsApp";
 import { CURRENT_MARKET_DATA, MarketDataPayload } from "@/data/market-data";
 import { RefreshCw, Calendar } from "lucide-react";
 
@@ -103,7 +104,10 @@ Analítica y fundamentos de mercado USDA disponibles en AgroIA:`;
       {/* 5. MERCADOS INTERNACIONALES (CONTRATOS 11 & 5 + DÓLAR) */}
       <InternationalMarkets contracts={data.internationalContracts} />
 
-      {/* 6. CAPTURA DE LEADS (ALERTAS WHATSAPP GRATIS) */}
+      {/* 6. PLACA DE COTIZACIÓN PARA WHATSAPP */}
+      <PlacaWhatsApp data={data} />
+
+      {/* 7. CAPTURA DE LEADS (ALERTAS WHATSAPP GRATIS) */}
       <WhatsAppAlerts onShare={handleShare} />
 
       {/* FOOTER */}
