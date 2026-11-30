@@ -2,13 +2,19 @@
 
 import React, { useState, useEffect } from "react";
 import { Download, X } from "lucide-react";
+import { track } from "@vercel/analytics";
 
 export default function PWAInstallBanner() {
   const [show, setShow] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   useEffect(() => {
-    // Only show if not already dismissed in this session
+    // Hide banner if app is already running installed as PWA
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as any).standalone === true;
+    if (isStandalone) return;
+
     const dismissed = sessionStorage.getItem("pwa_banner_dismissed");
     if (!dismissed) {
       setShow(true);
@@ -17,7 +23,9 @@ export default function PWAInstallBanner() {
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setShow(true);
+      if (!sessionStorage.getItem("pwa_banner_dismissed")) {
+        setShow(true);
+      }
     };
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
@@ -28,15 +36,27 @@ export default function PWAInstallBanner() {
     sessionStorage.setItem("pwa_banner_dismissed", "true");
   };
 
-  const install = () => {
+  const install = async () => {
+    track("pwa_install_clicked");
     if (deferredPrompt) {
       deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(() => {
-        setDeferredPrompt(null);
-        setShow(false);
-      });
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        track("pwa_installed");
+      }
+      setDeferredPrompt(null);
+      setShow(false);
     } else {
-      alert("Para agregar AgroIA a tu pantalla de inicio:\n1. Toca el botón Compartir de Safari (icono con flecha arriba)\n2. Selecciona 'Agregar al inicio'");
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        alert(
+          "Para agregar AgroIA a tu pantalla de inicio en iPhone:\n1. Tocá el botón Compartir de Safari (ícono con flecha arriba)\n2. Seleccioná 'Agregar al inicio'"
+        );
+      } else {
+        alert(
+          "Para instalar AgroIA en tu celular:\nTocá el menú del navegador (⋮) y seleccioná 'Instalar aplicación' o 'Agregar a pantalla principal'."
+        );
+      }
     }
   };
 
@@ -50,7 +70,9 @@ export default function PWAInstallBanner() {
         </div>
         <div>
           <p className="font-semibold text-white">Instalá el acceso directo</p>
-          <p className="text-[11px] text-gray-400">Consultá el precio diario con un toque desde tu pantalla</p>
+          <p className="text-[11px] text-gray-400">
+            Consultá el precio diario con un toque desde tu pantalla
+          </p>
         </div>
       </div>
       <div className="flex items-center gap-1.5 ml-2 shrink-0">
@@ -62,6 +84,7 @@ export default function PWAInstallBanner() {
         </button>
         <button
           onClick={dismiss}
+          aria-label="Cerrar aviso"
           className="text-gray-400 hover:text-gray-200 p-1"
         >
           <X size={15} />

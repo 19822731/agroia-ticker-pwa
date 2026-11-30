@@ -1,10 +1,21 @@
 import { NextResponse } from "next/server";
-import { CURRENT_MARKET_DATA } from "@/data/market-data";
+import { getMarketData } from "@/lib/market-service";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json(CURRENT_MARKET_DATA, {
-    headers: {
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-    },
-  });
+  try {
+    const data = await getMarketData();
+    return NextResponse.json(data, {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/market-data error:", err);
+    return NextResponse.json(
+      { error: "No se pudieron obtener los datos de mercado." },
+      { status: 500 }
+    );
+  }
 }

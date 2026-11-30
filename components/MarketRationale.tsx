@@ -16,30 +16,38 @@ export default function MarketRationale({
   localFactors,
   globalFactors,
 }: MarketRationaleProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  // Collapsed by default so mobile users reach International Markets & WhatsApp Placa faster
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
     <div className="bg-[#111827] rounded-2xl p-4 border border-gray-800 shadow-md">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between text-left"
+        className="w-full flex items-start justify-between text-left gap-2"
+        aria-expanded={isOpen}
       >
-        <div className="flex items-center gap-1.5">
-          <BrainCircuit size={15} className="text-[#00A8FF]" />
-          <h3 className="text-xs font-bold text-gray-200">
-            ¿Por qué se mueve el precio? (Analítica AgroIA)
-          </h3>
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-1.5">
+            <BrainCircuit size={15} className="text-[#00A8FF] shrink-0" />
+            <h3 className="text-xs font-bold text-gray-200">
+              ¿Por qué se mueve el precio? (Analítica AgroIA)
+            </h3>
+          </div>
+          {!isOpen && headline && (
+            <p className="text-[11px] text-gray-400 line-clamp-1 pl-5">
+              {headline}
+            </p>
+          )}
         </div>
-        <div className="p-1 rounded-md text-gray-400 hover:text-white">
-          {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        <div className="flex items-center gap-1 text-[10px] text-[#38BDF8] font-semibold shrink-0 pt-0.5">
+          <span>{isOpen ? "Ocultar" : "Ver análisis"}</span>
+          {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         </div>
       </button>
 
       {isOpen && (
         <div className="mt-3 pt-3 border-t border-gray-800/80 space-y-3 text-xs leading-relaxed">
-          <p className="text-gray-300 font-medium">
-            {executiveSummary}
-          </p>
+          <p className="text-gray-300 font-medium">{executiveSummary}</p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             {/* Factores Locales */}

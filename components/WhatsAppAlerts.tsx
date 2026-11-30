@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { MessageCircle, BellRing, Check, Send } from "lucide-react";
+import { MessageCircle, BellRing, Check, Send, Loader2, AlertCircle } from "lucide-react";
+import { track } from "@vercel/analytics";
 
 interface WhatsAppAlertsProps {
   onShare: () => void;
@@ -11,20 +12,46 @@ export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState("productor");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone) return;
-    // Store in localStorage for lead tracking
-    const leads = JSON.parse(localStorage.getItem("agroia_leads") || "[]");
-    leads.push({ phone, name, role, date: new Date().toISOString() });
-    localStorage.setItem("agroia_leads", JSON.stringify(leads));
-    setSubmitted(true);
+    if (!phone.trim() || submitting) return;
+    setErrorMsg(null);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+          role,
+          source: "pwa_alerts",
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error || "No pudimos guardar tu número. Revisalo e intentá de nuevo.");
+        return;
+      }
+      track("lead_submitted", { role });
+      setSubmitted(true);
+    } catch {
+      setErrorMsg("Error de conexión. Verificá tu señal e intentá nuevamente.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="bg-gradient-to-br from-[#0F2A1D] via-[#111827] to-[#0A1A2F] rounded-2xl p-4 border border-emerald-500/30 shadow-lg text-xs">
+    <div
+      id="whatsapp-alerts-section"
+      className="bg-gradient-to-br from-[#0F2A1D] via-[#111827] to-[#0A1A2F] rounded-2xl p-4 border border-emerald-500/30 shadow-lg text-xs"
+    >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
           <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400">
@@ -40,17 +67,17 @@ export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
       </div>
 
       <p className="text-gray-300 text-[11px] mb-3 leading-relaxed">
-        Recibí todos los lunes a las 8:00 AM el informe de cotización spot, la proyección de la red neuronal y el resumen USDA en tu teléfono:
+        Recibí cada lunes el informe de cotización spot, la banda proyectada por AgroIA y el resumen USDA directo en tu teléfono:
       </p>
 
       {submitted ? (
         <div className="bg-emerald-950/80 border border-emerald-600/50 rounded-xl p-3 text-center space-y-1">
           <div className="flex items-center justify-center gap-1.5 text-emerald-400 font-bold">
             <Check size={16} />
-            <span>¡Suscripción confirmada!</span>
+            <span>¡Suscripción registrada!</span>
           </div>
           <p className="text-[11px] text-gray-300">
-            Te enviaremos la cotización de apertura semanal a tu número.
+            Guardamos tu contacto en AgroIA. Te enviaremos la placa semanal de apertura a tu WhatsApp.
           </p>
         </div>
       ) : (
@@ -86,12 +113,20 @@ export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
             />
             <button
               type="submit"
-              className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 transition-colors shrink-0 active:scale-95"
+              disabled={submitting}
+              className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 transition-colors shrink-0 active:scale-95 disabled:opacity-50"
             >
-              <Send size={13} />
-              <span>Suscribirme</span>
+              {submitting ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+              <span>{submitting ? "Guardando" : "Suscribirme"}</span>
             </button>
           </div>
+
+          {errorMsg && (
+            <div className="flex items-center gap-1.5 text-[11px] text-red-400 bg-red-950/50 border border-red-800/50 rounded-lg px-2.5 py-1.5">
+              <AlertCircle size={13} className="shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
         </form>
       )}
 
@@ -103,7 +138,7 @@ export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
           className="text-emerald-400 font-semibold hover:underline flex items-center gap-1"
         >
           <MessageCircle size={13} />
-          <span>Compartir en WhatsApp</span>
+          <span>Compartir link</span>
         </button>
       </div>
     </div>

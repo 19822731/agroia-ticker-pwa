@@ -24,15 +24,19 @@ export interface InternationalContract {
   change: string;
   unit: string;
   trend: "up" | "down" | "flat";
+  isLive?: boolean;
+  updatedAt?: string;
 }
 
 export interface MarketDataPayload {
   lastUpdated: string;
+  liveMarketsUpdatedAt?: string;
   spotPrice: {
     value: number;
     currency: string;
     unit: string;
     variety: string;
+    commercialTerms: string;
     source: string;
     changeAmount: number;
     changePercent: number;
@@ -41,7 +45,7 @@ export interface MarketDataPayload {
   agroiaForecast: {
     nextWeekPrice: number;
     expectedChangePercent: number;
-    confidenceLevel: number;
+    horizon: string;
     priceRange: {
       min: number;
       max: number;
@@ -53,6 +57,7 @@ export interface MarketDataPayload {
     suggestedDirectPrice: number;
     estimatedSavingsPerBag: number;
     estimatedSavingsPerTruckload: number; // 600 bolsas (30 TN)
+    whatsappNumber?: string;
   };
   marketRationale: {
     headline: string;
@@ -65,47 +70,51 @@ export interface MarketDataPayload {
   history: MarketHistoryPoint[];
 }
 
-export const CURRENT_MARKET_DATA: MarketDataPayload = {
-  lastUpdated: new Date().toISOString(),
+export const DEFAULT_MARKET_DATA: MarketDataPayload = {
+  lastUpdated: "2026-11-28T12:00:00.000Z",
   spotPrice: {
     value: 24450,
     currency: "ARS",
     unit: "Bolsa 50kg",
     variety: "Azúcar Blanco Común Tipo A",
-    source: "Mercado Spot Observado (Cactus / Plaza NOA)",
+    commercialTerms: "Puesto en Ingenio (Tucumán) · Contado s/IVA",
+    source: "Relevamiento Spot NOA / Ref. Cactus",
     changeAmount: 150,
     changePercent: 0.62,
-    period: "Semana actual vs anterior",
+    period: "Semana actual vs. anterior",
   },
   agroiaForecast: {
     nextWeekPrice: 24180,
     expectedChangePercent: -1.1,
-    confidenceLevel: 93.4,
+    horizon: "Próximos 7 días",
     priceRange: {
       min: 23950,
       max: 24350,
     },
     sentiment: "bajista",
-    sentimentSummary: "Corrección moderada esperada por ingreso constante de molienda y fluidez en despachos de ingenios.",
+    sentimentSummary:
+      "Corrección moderada esperada por ingreso constante de molienda y fluidez en despachos de ingenios.",
   },
   directTradingBenefit: {
     suggestedDirectPrice: 24200,
     estimatedSavingsPerBag: 250,
-    estimatedSavingsPerTruckload: 150000, // 600 bolsas * $250
+    estimatedSavingsPerTruckload: 150000,
+    whatsappNumber: "",
   },
   marketRationale: {
-    headline: "Fundamentos de Mercado y Proyecciones Semanales",
-    executiveSummary: "El mercado interno muestra estabilidad con absorción gradual de la zafra local. A nivel macro, la producción sostenida en Brasil presiona los futuros internacionales, mientras que las restricciones a la exportación en India evitan caídas pronunciadas. El PRD de AgroIA anticipa una estabilización en torno a los $24.180 por bolsa para la próxima semana.",
+    headline: "Estabilidad en plaza local frente a presión de zafra récord en Brasil",
+    executiveSummary:
+      "El mercado interno muestra estabilidad con absorción gradual de la zafra local. A nivel macro, la producción sostenida en Brasil presiona los futuros internacionales, mientras que las restricciones a la exportación en India evitan caídas pronunciadas. El modelo PRD de AgroIA proyecta una banda de estabilización entre $23.950 y $24.350 por bolsa para la próxima semana.",
     localFactors: [
       "Ritmo de molienda regular en los ingenios de Tucumán, Salta y Jujuy.",
       "Demanda de industrias alimenticias y bebidas en niveles estacionales esperados.",
-      "Saldo exportable nacional controlado para resguardar el abastecimiento interno."
+      "Saldo exportable nacional coordinado para resguardar el abastecimiento interno.",
     ],
     globalFactors: [
-      "Informe USDA proyecta zafra récord en Centro-Sur de Brasil con más destino a azúcar.",
+      "Informe USDA proyecta zafra récord en Centro-Sur de Brasil con mayor mix destinado a azúcar.",
       "India continúa priorizando etanol de caña, limitando su cuota exportadora mundial.",
-      "Contrato #11 en ICE Nueva York consolida soporte sobre los 18.5 centavos de dólar/libra."
-    ]
+      "Contrato #11 en ICE Nueva York consolida soporte por encima de los 18 centavos de dólar/libra.",
+    ],
   },
   macroIndicators: [
     {
@@ -131,7 +140,7 @@ export const CURRENT_MARKET_DATA: MarketDataPayload = {
       flag: "🇦🇷",
       productionEstimate: "1.65 M Ton",
       changeYoY: "+1.5%",
-      keyDriver: "Consumo local cubierto (1.38M Tn) y saldo exportable de 270k Tn coordinado.",
+      keyDriver: "Consumo local cubierto (1.38M Tn) y saldo exportable coordinado.",
       marketImpact: "neutral",
       source: "AgroIA / CAA / EEAOC",
     },
@@ -143,36 +152,39 @@ export const CURRENT_MARKET_DATA: MarketDataPayload = {
       keyDriver: "Recuperación de rendimientos de remolacha en Francia y Alemania.",
       marketImpact: "neutral",
       source: "Comisión Europea / USDA",
-    }
+    },
   ],
   internationalContracts: [
     {
-      name: "Contrato #11 (Nueva York)",
+      name: "Contrato #11 (NY)",
       market: "ICE Futures US",
-      code: "SB",
-      price: "18.72",
+      code: "SB #11",
+      price: "18.81",
       change: "+0.85%",
       unit: "US¢ / lb",
-      trend: "up"
+      trend: "up",
+      isLive: false,
     },
     {
       name: "Contrato #5 (Londres)",
       market: "ICE Futures Europe",
-      code: "LSU",
+      code: "LSU #5",
       price: "514.80",
       change: "+0.42%",
       unit: "USD / Ton",
-      trend: "up"
+      trend: "up",
+      isLive: false,
     },
     {
-      name: "Dólar Agroexportador",
-      market: "Argentina (Referencia)",
+      name: "Dólar Mayorista",
+      market: "Ref. Agroexportación",
       code: "USD/ARS",
-      price: "1.185,00",
-      change: "+0.20%",
+      price: "1.605,00",
+      change: "Ref. BNA",
       unit: "ARS",
-      trend: "up"
-    }
+      trend: "flat",
+      isLive: false,
+    },
   ],
   history: [
     { date: "2026-11-15", displayDate: "15 Nov", spotPrice: 24100 },
@@ -181,10 +193,12 @@ export const CURRENT_MARKET_DATA: MarketDataPayload = {
     { date: "2026-11-21", displayDate: "21 Nov", spotPrice: 24300 },
     { date: "2026-11-23", displayDate: "23 Nov", spotPrice: 24350 },
     { date: "2026-11-25", displayDate: "25 Nov", spotPrice: 24400 },
-    { date: "2026-11-28", displayDate: "Hoy", spotPrice: 24450, predictedPrice: 24450 },
-    // Proyecciones a futuro (7 días)
+    { date: "2026-11-28", displayDate: "28 Nov", spotPrice: 24450, predictedPrice: 24450 },
     { date: "2026-11-30", displayDate: "30 Nov", spotPrice: 24450, predictedPrice: 24380, isForecast: true },
     { date: "2026-12-02", displayDate: "02 Dic", spotPrice: 24450, predictedPrice: 24290, isForecast: true },
-    { date: "2026-12-05", displayDate: "05 Dic", spotPrice: 24450, predictedPrice: 24180, isForecast: true }
-  ]
+    { date: "2026-12-05", displayDate: "05 Dic", spotPrice: 24450, predictedPrice: 24180, isForecast: true },
+  ],
 };
+
+// Backwards-compatible alias
+export const CURRENT_MARKET_DATA = DEFAULT_MARKET_DATA;

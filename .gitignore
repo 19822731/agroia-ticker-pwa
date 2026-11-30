@@ -4,3 +4,6 @@ node_modules
 *.local
 .env
 .vercel
+.env*
+
+tsconfig.tsbuildinfo
