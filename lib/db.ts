@@ -30,58 +30,67 @@ export async function ensureSchema(): Promise<void> {
   if (!_schemaReadyPromise) {
     _schemaReadyPromise = (async () => {
       const sql = getSql();
-      await sql`
-        CREATE TABLE IF NOT EXISTS leads (
-          id SERIAL PRIMARY KEY,
-          name TEXT NOT NULL DEFAULT '',
-          phone TEXT NOT NULL UNIQUE,
-          role TEXT NOT NULL DEFAULT 'productor',
-          source TEXT NOT NULL DEFAULT 'pwa_alerts',
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
+      await Promise.all([
+        sql`
+          CREATE TABLE IF NOT EXISTS leads (
+            id SERIAL PRIMARY KEY,
+            name TEXT NOT NULL DEFAULT '',
+            phone TEXT NOT NULL UNIQUE,
+            role TEXT NOT NULL DEFAULT 'productor',
+            source TEXT NOT NULL DEFAULT 'pwa_alerts',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `,
+        sql`
+          CREATE TABLE IF NOT EXISTS market_snapshots (
+            id SERIAL PRIMARY KEY,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_by TEXT NOT NULL DEFAULT 'system',
+            payload JSONB NOT NULL
+          )
+        `,
+        sql`
+          CREATE TABLE IF NOT EXISTS price_history (
+            price_date DATE PRIMARY KEY,
+            spot_price INTEGER NOT NULL,
+            predicted_price INTEGER,
+            is_forecast BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `,
+      ]);
 
-      await sql`
-        CREATE TABLE IF NOT EXISTS market_snapshots (
-          id SERIAL PRIMARY KEY,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_by TEXT NOT NULL DEFAULT 'system',
-          payload JSONB NOT NULL
-        )
-      `;
-
-      await sql`
-        CREATE TABLE IF NOT EXISTS price_history (
-          price_date DATE PRIMARY KEY,
-          spot_price INTEGER NOT NULL,
-          predicted_price INTEGER,
-          is_forecast BOOLEAN NOT NULL DEFAULT FALSE,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
-
-      // Seed initial snapshot if empty
-      const existing = await sql`SELECT COUNT(*)::int AS count FROM market_snapshots`;
+      // Seed initial snapshot and history in parallel if empty
+      const [existing, histExisting] = await Promise.all([
+        sql`SELECT COUNT(*)::int AS count FROM market_snapshots`,
+        sql`SELECT COUNT(*)::int AS count FROM price_history`,
+      ]);
       const count = Number((existing as Array<{ count: number }>)[0]?.count ?? 0);
-      if (count === 0) {
-        await sql`
-          INSERT INTO market_snapshots (updated_at, updated_by, payload)
-          VALUES (${DEFAULT_MARKET_DATA.lastUpdated}, 'seed', ${JSON.stringify(DEFAULT_MARKET_DATA)}::jsonb)
-        `;
-      }
-
-      // Seed initial history if empty
-      const histExisting = await sql`SELECT COUNT(*)::int AS count FROM price_history`;
       const histCount = Number((histExisting as Array<{ count: number }>)[0]?.count ?? 0);
+
+      const seedTasks: Promise<unknown>[] = [];
+      if (count === 0) {
+        seedTasks.push(
+          sql`
+            INSERT INTO market_snapshots (updated_at, updated_by, payload)
+            VALUES (${DEFAULT_MARKET_DATA.lastUpdated}, 'seed', ${JSON.stringify(DEFAULT_MARKET_DATA)}::jsonb)
+          `
+        );
+      }
       if (histCount === 0) {
         for (const pt of DEFAULT_MARKET_DATA.history) {
-          await sql`
-            INSERT INTO price_history (price_date, spot_price, predicted_price, is_forecast)
-            VALUES (${pt.date}, ${pt.spotPrice}, ${pt.predictedPrice ?? null}, ${Boolean(pt.isForecast)})
-            ON CONFLICT (price_date) DO NOTHING
-          `;
+          seedTasks.push(
+            sql`
+              INSERT INTO price_history (price_date, spot_price, predicted_price, is_forecast)
+              VALUES (${pt.date}, ${pt.spotPrice}, ${pt.predictedPrice ?? null}, ${Boolean(pt.isForecast)})
+              ON CONFLICT (price_date) DO NOTHING
+            `
+          );
         }
+      }
+      if (seedTasks.length > 0) {
+        await Promise.all(seedTasks);
       }
     })().catch((err) => {
       _schemaReadyPromise = null;
@@ -109,12 +118,31 @@ export async function getStoredMarketSnapshot(): Promise<MarketDataPayload> {
   await ensureSchema();
   const sql = getSql();
 
-  const rows = (await sql`
-    SELECT payload, updated_at
-    FROM market_snapshots
-    ORDER BY id DESC
-    LIMIT 1
-  `) as Array<{ payload: MarketDataPayload; updated_at: string }>;
+  const [rowsRaw, historyRowsRaw] = await Promise.all([
+    sql`
+      SELECT payload, updated_at
+      FROM market_snapshots
+      ORDER BY id DESC
+      LIMIT 1
+    `,
+    sql`
+      SELECT
+        TO_CHAR(price_date, 'YYYY-MM-DD') AS price_date,
+        spot_price,
+        predicted_price,
+        is_forecast
+      FROM price_history
+      ORDER BY price_date ASC
+    `,
+  ]);
+
+  const rows = rowsRaw as Array<{ payload: MarketDataPayload; updated_at: string }>;
+  const historyRows = historyRowsRaw as Array<{
+    price_date: string;
+    spot_price: number;
+    predicted_price: number | null;
+    is_forecast: boolean;
+  }>;
 
   const basePayload: MarketDataPayload = rows[0]?.payload
     ? {
@@ -139,22 +167,6 @@ export async function getStoredMarketSnapshot(): Promise<MarketDataPayload> {
         lastUpdated: rows[0].payload.lastUpdated || new Date(rows[0].updated_at).toISOString(),
       }
     : DEFAULT_MARKET_DATA;
-
-  // Load real history points (last 10 actual + up to 3 forecast points)
-  const historyRows = (await sql`
-    SELECT
-      TO_CHAR(price_date, 'YYYY-MM-DD') AS price_date,
-      spot_price,
-      predicted_price,
-      is_forecast
-    FROM price_history
-    ORDER BY price_date ASC
-  `) as Array<{
-    price_date: string;
-    spot_price: number;
-    predicted_price: number | null;
-    is_forecast: boolean;
-  }>;
 
   if (historyRows.length > 0) {
     const actuals = historyRows.filter((r) => !r.is_forecast).slice(-8);
@@ -212,28 +224,29 @@ export async function saveMarketSnapshot(
     { days: 7, weight: 1.0 },
   ];
 
-  for (const step of forecastOffsets) {
-    const d = new Date(now.getTime() + step.days * 86400000);
-    const dateStr = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Argentina/Buenos_Aires",
-    }).format(d);
-    const interp = Math.round((spotVal + (targetVal - spotVal) * step.weight) / 10) * 10;
+  await Promise.all([
+    ...forecastOffsets.map((step) => {
+      const d = new Date(now.getTime() + step.days * 86400000);
+      const dateStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Argentina/Buenos_Aires",
+      }).format(d);
+      const interp = Math.round((spotVal + (targetVal - spotVal) * step.weight) / 10) * 10;
 
-    await sql`
-      INSERT INTO price_history (price_date, spot_price, predicted_price, is_forecast)
-      VALUES (${dateStr}, ${spotVal}, ${interp}, TRUE)
-      ON CONFLICT (price_date)
-      DO UPDATE SET
-        spot_price = EXCLUDED.spot_price,
-        predicted_price = EXCLUDED.predicted_price,
-        is_forecast = TRUE
-    `;
-  }
-
-  await sql`
-    INSERT INTO market_snapshots (updated_at, updated_by, payload)
-    VALUES (${isoNow}, ${updatedBy}, ${JSON.stringify(normalized)}::jsonb)
-  `;
+      return sql`
+        INSERT INTO price_history (price_date, spot_price, predicted_price, is_forecast)
+        VALUES (${dateStr}, ${spotVal}, ${interp}, TRUE)
+        ON CONFLICT (price_date)
+        DO UPDATE SET
+          spot_price = EXCLUDED.spot_price,
+          predicted_price = EXCLUDED.predicted_price,
+          is_forecast = TRUE
+      `;
+    }),
+    sql`
+      INSERT INTO market_snapshots (updated_at, updated_by, payload)
+      VALUES (${isoNow}, ${updatedBy}, ${JSON.stringify(normalized)}::jsonb)
+    `,
+  ]);
 
   return getStoredMarketSnapshot();
 }
@@ -284,18 +297,21 @@ export async function listLeads(limit = 200): Promise<{
   await ensureSchema();
   const sql = getSql();
 
-  const leads = (await sql`
-    SELECT id, name, phone, role, source, created_at, updated_at
-    FROM leads
-    ORDER BY updated_at DESC
-    LIMIT ${limit}
-  `) as LeadRecord[];
-
-  const countRows = (await sql`
-    SELECT role, COUNT(*)::int AS count
-    FROM leads
-    GROUP BY role
-  `) as Array<{ role: string; count: number }>;
+  const [leadsRaw, countRowsRaw] = await Promise.all([
+    sql`
+      SELECT id, name, phone, role, source, created_at, updated_at
+      FROM leads
+      ORDER BY updated_at DESC
+      LIMIT ${limit}
+    `,
+    sql`
+      SELECT role, COUNT(*)::int AS count
+      FROM leads
+      GROUP BY role
+    `,
+  ]);
+  const leads = leadsRaw as LeadRecord[];
+  const countRows = countRowsRaw as Array<{ role: string; count: number }>;
 
   const byRole: Record<string, number> = {};
   let total = 0;

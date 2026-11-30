@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Header from "@/components/Header";
 import PWAInstallBanner from "@/components/PWAInstallBanner";
 import PriceTicker, { ForecastAndWalletCards } from "@/components/PriceTicker";
@@ -9,10 +10,13 @@ import MacroIndicators from "@/components/MacroIndicators";
 import InternationalMarkets from "@/components/InternationalMarkets";
 import MarketRationale from "@/components/MarketRationale";
 import WhatsAppAlerts from "@/components/WhatsAppAlerts";
-import PlacaWhatsApp from "@/components/PlacaWhatsApp";
 import { MarketDataPayload } from "@/data/market-data";
 import { Image as ImageIcon, Bell, ArrowUpRight } from "lucide-react";
 import { track } from "@vercel/analytics";
+
+const PlacaWhatsApp = dynamic(() => import("@/components/PlacaWhatsApp"), {
+  ssr: false,
+});
 
 interface TickerClientProps {
   initialData: MarketDataPayload;

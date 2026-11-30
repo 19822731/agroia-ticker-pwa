@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getStoredMarketSnapshot, saveMarketSnapshot } from "@/lib/db";
@@ -42,6 +43,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const saved = await saveMarketSnapshot(payload, "admin");
+    revalidatePath("/");
     return NextResponse.json({ ok: true, data: saved });
   } catch (err) {
     console.error("PUT /api/admin/market error:", err);

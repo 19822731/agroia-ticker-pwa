@@ -95,17 +95,28 @@ async function fetchDolarMayorista(): Promise<Partial<InternationalContract> | n
   }
 }
 
-export async function enrichWithLiveMarkets(
-  baseContracts: InternationalContract[]
-): Promise<{ contracts: InternationalContract[]; liveMarketsUpdatedAt?: string }> {
+export interface LiveMarketFeeds {
+  ny11: Partial<InternationalContract> | null;
+  dolar: Partial<InternationalContract> | null;
+}
+
+export async function fetchLiveMarketFeeds(): Promise<LiveMarketFeeds> {
   const [ny11Res, dolarRes] = await Promise.allSettled([
     fetchSugarNY11(),
     fetchDolarMayorista(),
   ]);
 
-  const ny11 = ny11Res.status === "fulfilled" ? ny11Res.value : null;
-  const dolar = dolarRes.status === "fulfilled" ? dolarRes.value : null;
+  return {
+    ny11: ny11Res.status === "fulfilled" ? ny11Res.value : null,
+    dolar: dolarRes.status === "fulfilled" ? dolarRes.value : null,
+  };
+}
 
+export function applyLiveMarketFeeds(
+  baseContracts: InternationalContract[],
+  feeds: LiveMarketFeeds
+): { contracts: InternationalContract[]; liveMarketsUpdatedAt?: string } {
+  const { ny11, dolar } = feeds;
   let anyLive = false;
   const updated = baseContracts.map((contract) => {
     const codeUpper = contract.code.toUpperCase();
@@ -130,4 +141,11 @@ export async function enrichWithLiveMarkets(
     contracts: updated,
     liveMarketsUpdatedAt: anyLive ? new Date().toISOString() : undefined,
   };
+}
+
+export async function enrichWithLiveMarkets(
+  baseContracts: InternationalContract[]
+): Promise<{ contracts: InternationalContract[]; liveMarketsUpdatedAt?: string }> {
+  const feeds = await fetchLiveMarketFeeds();
+  return applyLiveMarketFeeds(baseContracts, feeds);
 }

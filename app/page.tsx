@@ -2,7 +2,7 @@ import React from "react";
 import TickerClient from "@/components/TickerClient";
 import { getMarketData } from "@/lib/market-service";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function Home() {
   const initialData = await getMarketData();
