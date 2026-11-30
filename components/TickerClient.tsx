@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Header from "@/components/Header";
 import PWAInstallBanner from "@/components/PWAInstallBanner";
-import PriceTicker from "@/components/PriceTicker";
+import PriceTicker, { ForecastAndWalletCards } from "@/components/PriceTicker";
 import TrendChart from "@/components/TrendChart";
 import MacroIndicators from "@/components/MacroIndicators";
 import InternationalMarkets from "@/components/InternationalMarkets";
@@ -11,14 +11,24 @@ import MarketRationale from "@/components/MarketRationale";
 import WhatsAppAlerts from "@/components/WhatsAppAlerts";
 import PlacaWhatsApp from "@/components/PlacaWhatsApp";
 import { MarketDataPayload } from "@/data/market-data";
-import { RefreshCw, Calendar } from "lucide-react";
+import { Image as ImageIcon, Bell, ArrowUpRight } from "lucide-react";
 import { track } from "@vercel/analytics";
 
 interface TickerClientProps {
   initialData: MarketDataPayload;
 }
 
-function formatUpdatedDate(iso: string): string {
+function formatCompactDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Actualizado";
+  return d.toLocaleDateString("es-AR", {
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+}
+
+function formatFullDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "Actualización reciente";
   return d.toLocaleDateString("es-AR", {
@@ -44,30 +54,27 @@ export default function TickerClient({ initialData }: TickerClientProps) {
     } catch (e) {
       console.error("Error refreshing data:", e);
     } finally {
-      setTimeout(() => setIsRefreshing(false), 400);
+      setTimeout(() => setIsRefreshing(false), 350);
     }
   };
 
   const handleShare = () => {
     track("ticker_link_shared");
-    const updatedStr = formatUpdatedDate(data.lastUpdated);
+    const updatedStr = formatFullDate(data.lastUpdated);
     const text =
-      `📊 *AGRO-IA | Cotización del Azúcar*\n` +
+      `📊 *Agro-IA | Cotización del Azúcar*\n` +
       `🗓️ Ref. al ${updatedStr}\n\n` +
-      `📍 *Spot Mercado:* $${data.spotPrice.value.toLocaleString("es-AR")} / ${data.spotPrice.unit} (${data.spotPrice.changePercent >= 0 ? "+" : ""}${data.spotPrice.changePercent}%)\n` +
+      `📍 *Spot:* $${data.spotPrice.value.toLocaleString("es-AR")} / ${data.spotPrice.unit} (${data.spotPrice.changePercent >= 0 ? "+" : ""}${data.spotPrice.changePercent}%)\n` +
       `📋 ${data.spotPrice.commercialTerms}\n` +
-      `🤖 *Proyección 7d:* $${data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR")} (Banda $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")}–$${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")})\n` +
-      `💡 *Referencia Directa (PRD):* $${data.directTradingBenefit.suggestedDirectPrice.toLocaleString("es-AR")} (-$${data.directTradingBenefit.estimatedSavingsPerBag}/bolsa)\n\n` +
-      `🌐 *Mercados Internacionales:*\n` +
-      `• NY Contrato #11: ${data.internationalContracts[0]?.price} ${data.internationalContracts[0]?.unit}\n` +
-      `• Londres Contrato #5: ${data.internationalContracts[1]?.price} ${data.internationalContracts[1]?.unit}\n` +
-      `• Dólar: $${data.internationalContracts[2]?.price}\n\n` +
-      `Analítica completa y placa descargable en AgroIA:`;
+      `📈 *Proyección 7d:* $${data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR")} (Banda $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")}–$${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")})\n` +
+      `💡 *Directo (PRD):* $${data.directTradingBenefit.suggestedDirectPrice.toLocaleString("es-AR")} (-$${data.directTradingBenefit.estimatedSavingsPerBag}/bolsa)\n\n` +
+      `🌐 NY #11: ${data.internationalContracts[0]?.price} ${data.internationalContracts[0]?.unit} · Londres #5: ${data.internationalContracts[1]?.price} · Dólar: $${data.internationalContracts[2]?.price}\n\n` +
+      `Consultá la cotización en vivo:`;
 
     if (navigator.share) {
       navigator
         .share({
-          title: "AgroIA - Precio y Pronóstico del Azúcar",
+          title: "Agro-IA · Precio del Azúcar",
           text,
           url: window.location.href,
         })
@@ -80,71 +87,107 @@ export default function TickerClient({ initialData }: TickerClientProps) {
     }
   };
 
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
   return (
-    <main className="space-y-4">
-      {/* HEADER & INSTALL ACTION */}
-      <Header onShare={handleShare} />
+    <div className="flex flex-col min-h-screen pb-28">
+      {/* STICKY TRANSLUCENT APPLE HEADER */}
+      <Header
+        onShare={handleShare}
+        onRefresh={refreshData}
+        isRefreshing={isRefreshing}
+        updatedLabel={formatFullDate(data.lastUpdated)}
+      />
 
       {/* PWA INSTALL BANNER */}
       <PWAInstallBanner />
 
-      {/* REAL UPDATE TIMESTAMP & REFRESH BAR */}
-      <div className="flex items-center justify-between text-[11px] text-gray-400 px-1 gap-2">
-        <div className="flex items-center gap-1.5 font-medium min-w-0">
-          <Calendar size={13} className="text-gray-500 shrink-0" />
-          <span className="truncate">
-            Ref. local al {formatUpdatedDate(data.lastUpdated)}
-          </span>
+      <main className="space-y-4">
+        {/* 1. HERO PRICE DIRECTLY ON CANVAS */}
+        <PriceTicker data={data} updatedLabel={formatCompactDate(data.lastUpdated)} />
+
+        {/* 2. APPLE STOCKS BORDERLESS CHART */}
+        <TrendChart data={data.history} />
+
+        {/* 3. PROJECTION + APPLE WALLET PRD PASS */}
+        <ForecastAndWalletCards data={data} />
+
+        {/* 4. GROUPED IOS LIST: LIVE INTERNATIONAL MARKETS & DOLLAR */}
+        <InternationalMarkets contracts={data.internationalContracts} />
+
+        {/* 5. COLLAPSED NATIVE ACCORDION: MARKET RATIONALE */}
+        <MarketRationale
+          headline={data.marketRationale.headline}
+          executiveSummary={data.marketRationale.executiveSummary}
+          localFactors={data.marketRationale.localFactors}
+          globalFactors={data.marketRationale.globalFactors}
+        />
+
+        {/* 6. WHATSAPP DAILY PLACA (CUPERTINO EDITION) */}
+        <PlacaWhatsApp data={data} />
+
+        {/* 7. USDA GLOBAL FUNDAMENTALS */}
+        <MacroIndicators indicators={data.macroIndicators} />
+
+        {/* 8. WHATSAPP ALERTS LEAD CAPTURE (POSTGRES) */}
+        <WhatsAppAlerts />
+
+        {/* ECOSYSTEM FOOTER */}
+        <footer className="px-5 pt-4 pb-6 text-center space-y-3">
+          <div className="flex items-center justify-center gap-4 text-[12px] font-medium text-[#0071E3]">
+            <a
+              href="https://www.agro-ia.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 hover:underline"
+            >
+              <span>www.agro-ia.com</span>
+              <ArrowUpRight size={12} />
+            </a>
+            <span className="text-black/15">·</span>
+            <a
+              href="https://dashboard.agro-ia.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 hover:underline"
+            >
+              <span>Inteligencia Comercial</span>
+              <ArrowUpRight size={12} />
+            </a>
+          </div>
+          <p className="text-[11px] text-[#86868B] leading-relaxed">
+            Agro-IA © {new Date().getFullYear()} · Infraestructura inteligente para el agro de LATAM.
+            <br />
+            Valores informativos de referencia. NY #11 y Dólar actualizados vía feeds de mercado.
+          </p>
+        </footer>
+      </main>
+
+      {/* FLOATING LIQUID GLASS ACTION DOCK */}
+      <div className="fixed bottom-4 left-0 right-0 z-30 flex justify-center px-5 pointer-events-none">
+        <div className="w-full max-w-[420px] glass-dock rounded-[20px] p-1.5 flex items-center gap-2 pointer-events-auto">
+          <button
+            onClick={() => scrollToSection("placa-whatsapp-section")}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-[14px] bg-[#0071E3] hover:bg-[#0062C8] text-white text-[13px] font-semibold transition-all active:scale-[0.98]"
+          >
+            <ImageIcon size={15} />
+            <span>Placa WhatsApp</span>
+          </button>
+
+          <button
+            onClick={() => scrollToSection("whatsapp-alerts-section")}
+            className="flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-[14px] bg-[#E8E8ED] hover:bg-[#DCDCE2] text-[#1D1D1F] text-[13px] font-semibold transition-all active:scale-[0.98]"
+          >
+            <Bell size={14} />
+            <span>Alertas</span>
+          </button>
         </div>
-        <button
-          onClick={refreshData}
-          disabled={isRefreshing}
-          className="flex items-center gap-1 text-gray-400 hover:text-white transition-colors shrink-0"
-          title="Actualizar datos"
-        >
-          <RefreshCw
-            size={12}
-            className={isRefreshing ? "animate-spin text-[#00A8FF]" : ""}
-          />
-          <span>{isRefreshing ? "Actualizando..." : "Refrescar"}</span>
-        </button>
       </div>
-
-      {/* 1. TICKER PRINCIPAL & REFERENCIA DIRECTA PRD */}
-      <PriceTicker data={data} />
-
-      {/* 2. GRÁFICO DE TENDENCIA & PROYECCIÓN */}
-      <TrendChart data={data.history} />
-
-      {/* 3. MERCADOS INTERNACIONALES EN VIVO (NY #11, LONDRES #5, DÓLAR) */}
-      <InternationalMarkets contracts={data.internationalContracts} />
-
-      {/* 4. PLACA DE COTIZACIÓN PARA WHATSAPP */}
-      <PlacaWhatsApp data={data} />
-
-      {/* 5. POR QUÉ SE MUEVE EL PRECIO (COLAPSADO POR DEFECTO) */}
-      <MarketRationale
-        headline={data.marketRationale.headline}
-        executiveSummary={data.marketRationale.executiveSummary}
-        localFactors={data.marketRationale.localFactors}
-        globalFactors={data.marketRationale.globalFactors}
-      />
-
-      {/* 6. FUNDAMENTOS GLOBALES (USDA / BRASIL / INDIA / ARGENTINA) */}
-      <MacroIndicators indicators={data.macroIndicators} />
-
-      {/* 7. CAPTURA DE LEADS REAL (POSTGRES) */}
-      <WhatsAppAlerts onShare={handleShare} />
-
-      {/* FOOTER */}
-      <footer className="pt-6 pb-2 text-center text-[10px] text-gray-500 space-y-1">
-        <p>
-          AgroIA © {new Date().getFullYear()} — Inteligencia de Mercado Azucarero.
-        </p>
-        <p>
-          Precios informativos de referencia. NY #11 y Dólar actualizados vía feeds de mercado; precio local y banda PRD gestionados por AgroIA.
-        </p>
-      </footer>
-    </main>
+    </div>
   );
 }

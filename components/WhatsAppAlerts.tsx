@@ -1,14 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { MessageCircle, BellRing, Check, Send, Loader2, AlertCircle } from "lucide-react";
+import { Bell, Check, Loader2, AlertCircle } from "lucide-react";
 import { track } from "@vercel/analytics";
 
-interface WhatsAppAlertsProps {
-  onShare: () => void;
-}
-
-export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
+export default function WhatsAppAlerts() {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState("productor");
@@ -35,7 +31,9 @@ export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(json.error || "No pudimos guardar tu número. Revisalo e intentá de nuevo.");
+        setErrorMsg(
+          json.error || "No pudimos guardar tu número. Revisalo e intentá de nuevo."
+        );
         return;
       }
       track("lead_submitted", { role });
@@ -48,99 +46,88 @@ export default function WhatsAppAlerts({ onShare }: WhatsAppAlertsProps) {
   };
 
   return (
-    <div
-      id="whatsapp-alerts-section"
-      className="bg-gradient-to-br from-[#0F2A1D] via-[#111827] to-[#0A1A2F] rounded-2xl p-4 border border-emerald-500/30 shadow-lg text-xs"
-    >
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5">
-          <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400">
-            <BellRing size={16} />
-          </div>
-          <h3 className="font-bold text-white text-xs">
-            Alertas de Mercado por WhatsApp
-          </h3>
-        </div>
-        <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-          Gratuito
-        </span>
-      </div>
-
-      <p className="text-gray-300 text-[11px] mb-3 leading-relaxed">
-        Recibí cada lunes el informe de cotización spot, la banda proyectada por AgroIA y el resumen USDA directo en tu teléfono:
-      </p>
-
-      {submitted ? (
-        <div className="bg-emerald-950/80 border border-emerald-600/50 rounded-xl p-3 text-center space-y-1">
-          <div className="flex items-center justify-center gap-1.5 text-emerald-400 font-bold">
-            <Check size={16} />
-            <span>¡Suscripción registrada!</span>
-          </div>
-          <p className="text-[11px] text-gray-300">
-            Guardamos tu contacto en AgroIA. Te enviaremos la placa semanal de apertura a tu WhatsApp.
-          </p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="text"
-              placeholder="Tu nombre / Empresa"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="bg-gray-900/90 border border-gray-700 rounded-lg px-2.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
-            />
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="bg-gray-900/90 border border-gray-700 rounded-lg px-2.5 py-2 text-xs text-gray-200 focus:outline-none focus:border-emerald-500"
-            >
-              <option value="productor">Productor / Cañero</option>
-              <option value="ingenio">Ingenio / Molino</option>
-              <option value="distribuidor">Distribuidor / Mayorista</option>
-              <option value="industria">Industria Alimenticia</option>
-            </select>
-          </div>
-
-          <div className="flex gap-2">
-            <input
-              type="tel"
-              placeholder="Ej: +54 9 381 555-1234"
-              value={phone}
-              required
-              onChange={(e) => setPhone(e.target.value)}
-              className="flex-1 bg-gray-900/90 border border-gray-700 rounded-lg px-2.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
-            />
-            <button
-              type="submit"
-              disabled={submitting}
-              className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 transition-colors shrink-0 active:scale-95 disabled:opacity-50"
-            >
-              {submitting ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-              <span>{submitting ? "Guardando" : "Suscribirme"}</span>
-            </button>
-          </div>
-
-          {errorMsg && (
-            <div className="flex items-center gap-1.5 text-[11px] text-red-400 bg-red-950/50 border border-red-800/50 rounded-lg px-2.5 py-1.5">
-              <AlertCircle size={13} className="shrink-0" />
-              <span>{errorMsg}</span>
+    <section id="whatsapp-alerts-section" className="px-5">
+      <div className="apple-surface rounded-[22px] p-5 space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#E6F4EA] text-[#137333] flex items-center justify-center shrink-0">
+              <Bell size={15} />
             </div>
-          )}
-        </form>
-      )}
+            <div>
+              <h3 className="text-[14px] font-semibold text-[#1D1D1F] leading-tight">
+                Alertas semanales por WhatsApp
+              </h3>
+              <p className="text-[11px] text-[#6E6E73] mt-0.5">
+                Recibí el precio de apertura y la placa todos los lunes
+              </p>
+            </div>
+          </div>
+          <span className="text-[10px] font-semibold text-[#137333] bg-[#E6F4EA] px-2 py-0.5 rounded-full shrink-0">
+            Gratis
+          </span>
+        </div>
 
-      {/* Compartir directo en WhatsApp */}
-      <div className="mt-3 pt-2.5 border-t border-gray-800/80 flex items-center justify-between text-[11px]">
-        <span className="text-gray-400">¿Querés enviar la cotización a un colega?</span>
-        <button
-          onClick={onShare}
-          className="text-emerald-400 font-semibold hover:underline flex items-center gap-1"
-        >
-          <MessageCircle size={13} />
-          <span>Compartir link</span>
-        </button>
+        {submitted ? (
+          <div className="rounded-2xl bg-[#E6F4EA] px-4 py-3.5 text-center space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#137333]">
+              <Check size={16} />
+              <span>¡Suscripción confirmada!</span>
+            </div>
+            <p className="text-[12px] text-[#1E4620]">
+              Guardamos tu contacto en Agro-IA para enviarte la cotización semanal.
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                placeholder="Nombre / Empresa"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-xl px-3 py-2.5 text-[13px] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none transition-colors"
+              />
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                aria-label="Perfil en el mercado"
+                className="bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-xl px-3 py-2.5 text-[13px] text-[#1D1D1F] focus:outline-none transition-colors"
+              >
+                <option value="productor">Productor / Cañero</option>
+                <option value="ingenio">Ingenio / Molino</option>
+                <option value="distribuidor">Distribuidor</option>
+                <option value="industria">Industria Alimenticia</option>
+              </select>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="tel"
+                placeholder="Ej: +54 9 381 555-1234"
+                value={phone}
+                required
+                onChange={(e) => setPhone(e.target.value)}
+                className="flex-1 bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-xl px-3 py-2.5 text-[13px] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="bg-[#1D1D1F] hover:bg-black text-white font-semibold px-4 py-2.5 rounded-xl text-[13px] inline-flex items-center gap-1.5 transition-all shrink-0 active:scale-95 disabled:opacity-50"
+              >
+                {submitting && <Loader2 size={14} className="animate-spin" />}
+                <span>{submitting ? "Enviando" : "Suscribirme"}</span>
+              </button>
+            </div>
+
+            {errorMsg && (
+              <div className="flex items-center gap-1.5 text-[12px] text-[#B91C1C] bg-[#FEE2E2] rounded-xl px-3 py-2">
+                <AlertCircle size={14} className="shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+          </form>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

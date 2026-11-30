@@ -9,10 +9,21 @@ interface PlacaWhatsAppProps {
   data: MarketDataPayload;
 }
 
-function drawPlaca(
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function drawCupertinoPlaca(
   canvas: HTMLCanvasElement,
   data: MarketDataPayload,
-  appUrl: string
+  appUrl: string,
+  logoImg: HTMLImageElement | null
 ) {
   const W = 1080;
   const H = 1350;
@@ -20,36 +31,8 @@ function drawPlaca(
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // ── Background ──
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, "#0B0F19");
-  bgGrad.addColorStop(0.45, "#0D1424");
-  bgGrad.addColorStop(1, "#081210");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
+  const FONT = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
 
-  // Subtle grid pattern
-  ctx.strokeStyle = "rgba(255,255,255,0.025)";
-  ctx.lineWidth = 1;
-  for (let y = 0; y < H; y += 40) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
-
-  // ── Accent glow circles ──
-  const drawGlow = (x: number, y: number, r: number, color: string) => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, "transparent");
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  };
-  drawGlow(W * 0.85, 120, 250, "rgba(0,168,255,0.08)");
-  drawGlow(100, H * 0.75, 300, "rgba(16,185,129,0.06)");
-
-  // ── Helper: rounded rect ──
   const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -64,31 +47,26 @@ function drawPlaca(
     ctx.closePath();
   };
 
-  const pad = 60;
-  let curY = 50;
+  // ── Canvas Background (Apple Marfil #F5F5F7) ──
+  ctx.fillStyle = "#F5F5F7";
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 64;
+  let curY = 58;
 
   // ═══════════════════════════════════════════
-  // HEADER: Logo + Brand + Real Data Date
+  // HEADER: Official Agro-IA Logo + Real Date
   // ═══════════════════════════════════════════
-  const logoGrad = ctx.createLinearGradient(pad, curY, pad + 64, curY + 64);
-  logoGrad.addColorStop(0, "#00A8FF");
-  logoGrad.addColorStop(1, "#10B981");
-  roundRect(pad, curY, 64, 64, 18);
-  ctx.fillStyle = logoGrad;
-  ctx.fill();
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "bold 36px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("A", pad + 32, curY + 44);
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "900 38px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("AGRO-IA", pad + 80, curY + 30);
-
-  ctx.fillStyle = "#10B981";
-  ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("INTELIGENCIA DE MERCADO AZUCARERO", pad + 80, curY + 54);
+  if (logoImg && logoImg.naturalWidth > 0) {
+    const logoH = 54;
+    const logoW = (logoImg.naturalWidth / logoImg.naturalHeight) * logoH;
+    ctx.drawImage(logoImg, pad, curY, logoW, logoH);
+  } else {
+    ctx.textAlign = "left";
+    ctx.font = `800 44px ${FONT}`;
+    ctx.fillStyle = "#1D1D1F";
+    ctx.fillText("Agro-IA", pad, curY + 44);
+  }
 
   const dataDate = new Date(data.lastUpdated);
   const fechaStr = Number.isNaN(dataDate.getTime())
@@ -102,312 +80,295 @@ function drawPlaca(
       });
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "#9CA3AF";
-  ctx.font = "500 22px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = "#6E6E73";
+  ctx.font = `600 22px ${FONT}`;
   if (fechaStr) {
-    ctx.fillText(fechaStr.charAt(0).toUpperCase() + fechaStr.slice(1), W - pad, curY + 40);
+    ctx.fillText(fechaStr.charAt(0).toUpperCase() + fechaStr.slice(1), W - pad, curY + 26);
   }
+  ctx.fillStyle = "#86868B";
+  ctx.font = `500 18px ${FONT}`;
+  ctx.fillText("REFERENCIA MERCADO AZUCARERO", W - pad, curY + 52);
 
-  curY += 100;
+  curY += 86;
 
-  const lineGrad = ctx.createLinearGradient(pad, curY, W - pad, curY);
-  lineGrad.addColorStop(0, "rgba(0,168,255,0.4)");
-  lineGrad.addColorStop(0.5, "rgba(16,185,129,0.4)");
-  lineGrad.addColorStop(1, "rgba(0,168,255,0.1)");
-  ctx.strokeStyle = lineGrad;
-  ctx.lineWidth = 2;
+  // Hairline divider
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(pad, curY);
   ctx.lineTo(W - pad, curY);
   ctx.stroke();
 
-  curY += 36;
+  curY += 44;
 
   // ═══════════════════════════════════════════
-  // SECTION 1: COTIZACIÓN SPOT
+  // SECTION 1: HERO SPOT PRICE (DIRECT ON CANVAS)
   // ═══════════════════════════════════════════
-  roundRect(pad, curY, W - pad * 2, 310, 24);
-  ctx.fillStyle = "rgba(17,24,39,0.85)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(31,41,55,0.8)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.fillStyle = "#10B981";
-  ctx.beginPath();
-  ctx.arc(pad + 30, curY + 36, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#9CA3AF";
   ctx.textAlign = "left";
-  ctx.font = "bold 20px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("COTIZACIÓN SPOT · MERCADO INTERNO", pad + 48, curY + 42);
-
-  ctx.fillStyle = "#D1D5DB";
-  ctx.font = "600 19px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = "#6E6E73";
+  ctx.font = `700 21px ${FONT}`;
   ctx.fillText(
-    `${data.spotPrice.variety} · ${data.spotPrice.unit}`,
-    pad + 48,
-    curY + 72
+    `${data.spotPrice.variety.toUpperCase()} · ${data.spotPrice.unit.toUpperCase()}`,
+    pad,
+    curY
   );
 
-  // BIG PRICE
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255,255,255,0.4)";
-  ctx.font = "bold 52px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("$", pad + 30, curY + 162);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "900 108px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(data.spotPrice.value.toLocaleString("es-AR"), pad + 80, curY + 172);
+  curY += 24;
 
-  // Commercial terms
-  if (data.spotPrice.commercialTerms) {
-    ctx.fillStyle = "#34D399";
-    ctx.font = "600 20px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(data.spotPrice.commercialTerms, pad + 30, curY + 212);
-  }
+  // Giant Cupertino typography
+  ctx.fillStyle = "#86868B";
+  ctx.font = `600 62px ${FONT}`;
+  ctx.fillText("$", pad, curY + 94);
 
-  // Change badge
+  ctx.fillStyle = "#1D1D1F";
+  ctx.font = `800 116px ${FONT}`;
+  ctx.fillText(data.spotPrice.value.toLocaleString("es-AR"), pad + 44, curY + 106);
+
+  // Variation Pill on the right
   const isUp = data.spotPrice.changePercent >= 0;
-  const badgeX = pad + 30;
-  const badgeY = curY + 235;
-  roundRect(badgeX, badgeY, 260, 46, 12);
-  ctx.fillStyle = isUp ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)";
+  const pillW = 248;
+  const pillH = 54;
+  const pillX = W - pad - pillW;
+  const pillY = curY + 38;
+  roundRect(pillX, pillY, pillW, pillH, 27);
+  ctx.fillStyle = isUp ? "#E6F4EA" : "#FEE2E2";
   ctx.fill();
-  ctx.strokeStyle = isUp ? "rgba(16,185,129,0.4)" : "rgba(239,68,68,0.4)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = isUp ? "#34D399" : "#F87171";
-  ctx.font = "bold 22px -apple-system, BlinkMacSystemFont, sans-serif";
+
+  ctx.fillStyle = isUp ? "#137333" : "#B91C1C";
+  ctx.font = `700 26px ${FONT}`;
   ctx.textAlign = "center";
-  const arrow = isUp ? "▲" : "▼";
   ctx.fillText(
-    `${arrow} ${isUp ? "+" : ""}${data.spotPrice.changePercent}% ($${Math.abs(
+    `${isUp ? "+" : ""}${data.spotPrice.changePercent.toFixed(2).replace(".", ",")}% (${isUp ? "+" : "-"}$${Math.abs(
       data.spotPrice.changeAmount
     ).toLocaleString("es-AR")})`,
-    badgeX + 130,
-    badgeY + 31
+    pillX + pillW / 2,
+    pillY + 36
   );
 
-  // Source
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#6B7280";
-  ctx.font = "italic 16px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("Ref: " + data.spotPrice.source, W - pad - 24, curY + 286);
+  // Commercial terms & source
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#3A3A3C";
+  ctx.font = `600 24px ${FONT}`;
+  ctx.fillText(data.spotPrice.commercialTerms || "", pad, curY + 150);
 
-  curY += 338;
+  ctx.fillStyle = "#86868B";
+  ctx.font = `500 18px ${FONT}`;
+  ctx.fillText(`Referencia: ${data.spotPrice.source}`, pad, curY + 180);
+
+  curY += 216;
 
   // ═══════════════════════════════════════════
-  // SECTION 2: PROYECCIÓN AGROIA (BANDA + SESGO)
+  // SECTION 2: WHITE CARD — PROYECCIÓN 7 DÍAS
   // ═══════════════════════════════════════════
-  roundRect(pad, curY, W - pad * 2, 220, 24);
-  const forecastGrad = ctx.createLinearGradient(pad, curY, W - pad, curY + 220);
-  forecastGrad.addColorStop(0, "rgba(0,30,60,0.85)");
-  forecastGrad.addColorStop(1, "rgba(5,40,30,0.85)");
-  ctx.fillStyle = forecastGrad;
+  const cardW = W - pad * 2;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.05)";
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 4;
+  roundRect(pad, curY, cardW, 198, 28);
+  ctx.fillStyle = "#FFFFFF";
   ctx.fill();
-  ctx.strokeStyle = "rgba(0,168,255,0.3)";
-  ctx.lineWidth = 2;
+  ctx.restore();
+  ctx.strokeStyle = "rgba(0,0,0,0.05)";
+  ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = "rgba(0,168,255,0.2)";
-  roundRect(pad + 20, curY + 20, 36, 36, 10);
-  ctx.fill();
-  ctx.fillStyle = "#00A8FF";
-  ctx.font = "22px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("✦", pad + 38, curY + 46);
-
   ctx.textAlign = "left";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "bold 22px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = "#1D1D1F";
+  ctx.font = `700 22px ${FONT}`;
   ctx.fillText(
-    `PROYECCIÓN AGROIA · ${(data.agroiaForecast.horizon || "7 DÍAS").toUpperCase()}`,
-    pad + 68,
+    `Proyección Agro-IA · ${data.agroiaForecast.horizon || "7 días"}`,
+    pad + 34,
     curY + 46
   );
 
-  ctx.fillStyle = "#38BDF8";
-  ctx.font = "900 62px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(
-    "$ " + data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR"),
-    pad + 30,
-    curY + 122
-  );
-
-  ctx.fillStyle = "#9CA3AF";
-  ctx.font = "600 20px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(
-    `Banda estimada: $${data.agroiaForecast.priceRange.min.toLocaleString(
-      "es-AR"
-    )} — $${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")}`,
-    pad + 30,
-    curY + 154
-  );
-
-  const sentMap: Record<string, { label: string; color: string }> = {
-    alcista: { label: "SESGO ALCISTA ▲", color: "#34D399" },
-    bajista: { label: "SESGO BAJISTA ▼", color: "#FBBF24" },
-    lateral: { label: "SESGO LATERAL ◆", color: "#9CA3AF" },
+  const sentMap: Record<string, { label: string; bg: string; fg: string }> = {
+    alcista: { label: "Sesgo Alcista", bg: "#E6F4EA", fg: "#137333" },
+    bajista: { label: "Sesgo Bajista", bg: "#FEF3C7", fg: "#B45309" },
+    lateral: { label: "Sesgo Lateral", bg: "#EFEFF4", fg: "#515154" },
   };
   const sent = sentMap[data.agroiaForecast.sentiment] || sentMap.lateral;
-  ctx.textAlign = "right";
-  ctx.fillStyle = sent.color;
-  ctx.font = "bold 20px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(sent.label, W - pad - 30, curY + 46);
+  roundRect(W - pad - 204, curY + 20, 174, 38, 19);
+  ctx.fillStyle = sent.bg;
+  ctx.fill();
+  ctx.fillStyle = sent.fg;
+  ctx.font = `700 18px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.fillText(sent.label, W - pad - 117, curY + 45);
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#9CA3AF";
-  ctx.font = "400 17px -apple-system, BlinkMacSystemFont, sans-serif";
-  const summaryLines = wrapText(
-    ctx,
-    data.agroiaForecast.sentimentSummary,
-    W - pad * 2 - 60
+  ctx.fillStyle = "#1D1D1F";
+  ctx.font = `800 56px ${FONT}`;
+  ctx.fillText(
+    "$" + data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR"),
+    pad + 34,
+    curY + 114
   );
+
+  ctx.fillStyle = "#6E6E73";
+  ctx.font = `600 23px ${FONT}`;
+  ctx.fillText(
+    `Banda: $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")} – $${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")}`,
+    pad + 290,
+    curY + 108
+  );
+
+  ctx.fillStyle = "#6E6E73";
+  ctx.font = `400 19px ${FONT}`;
+  const summaryLines = wrapText(ctx, data.agroiaForecast.sentimentSummary, cardW - 68);
   summaryLines.slice(0, 2).forEach((line, i) => {
-    ctx.fillText(line, pad + 30, curY + 184 + i * 22);
+    ctx.fillText(line, pad + 34, curY + 150 + i * 24);
   });
 
-  curY += 248;
+  curY += 222;
 
   // ═══════════════════════════════════════════
-  // SECTION 3: MERCADOS INTERNACIONALES & DÓLAR
+  // SECTION 3: APPLE WALLET PASS — PRD DIRECTO
   // ═══════════════════════════════════════════
-  ctx.fillStyle = "#6B7280";
-  ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  const walletGrad = ctx.createLinearGradient(pad, curY, W - pad, curY + 136);
+  walletGrad.addColorStop(0, "#1D1D1F");
+  walletGrad.addColorStop(1, "#2C2C2E");
+  roundRect(pad, curY, cardW, 136, 28);
+  ctx.fillStyle = walletGrad;
+  ctx.fill();
+
   ctx.textAlign = "left";
-  ctx.fillText("MERCADOS INTERNACIONALES & DÓLAR", pad, curY + 20);
-  curY += 38;
+  ctx.fillStyle = "#A1A1A6";
+  ctx.font = `700 18px ${FONT}`;
+  ctx.fillText("PRECIO DIRECTO SUGERIDO · PRD AGRO-IA", pad + 34, curY + 42);
 
-  const colW = (W - pad * 2 - 30) / 3;
-  data.internationalContracts.forEach((contract, i) => {
-    const cx = pad + i * (colW + 15);
-    roundRect(cx, curY, colW, 140, 16);
-    ctx.fillStyle = "rgba(17,24,39,0.8)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(31,41,55,0.7)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `800 52px ${FONT}`;
+  ctx.fillText(
+    "$" + data.directTradingBenefit.suggestedDirectPrice.toLocaleString("es-AR"),
+    pad + 34,
+    curY + 102
+  );
 
+  ctx.textAlign = "right";
+  roundRect(W - pad - 280, curY + 28, 246, 38, 19);
+  ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
+  ctx.fill();
+  ctx.fillStyle = "#34D399";
+  ctx.font = `700 19px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.fillText(
+    `-$${data.directTradingBenefit.estimatedSavingsPerTruckload.toLocaleString("es-AR")} / equipo`,
+    W - pad - 157,
+    curY + 53
+  );
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#D1D1D6";
+  ctx.font = `500 20px ${FONT}`;
+  ctx.fillText(
+    `Ahorro $${data.directTradingBenefit.estimatedSavingsPerBag.toLocaleString("es-AR")} / bolsa sin intermediación`,
+    W - pad - 34,
+    curY + 100
+  );
+
+  curY += 162;
+
+  // ═══════════════════════════════════════════
+  // SECTION 4: GROUPED IOS LIST — MERCADOS & USDA
+  // ═══════════════════════════════════════════
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.04)";
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 3;
+  roundRect(pad, curY, cardW, 344, 28);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(0,0,0,0.05)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Top half: 3 International Contracts
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#86868B";
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillText("MERCADOS EXTERNOS & DÓLAR", pad + 32, curY + 38);
+
+  const colW = (cardW - 64) / 3;
+  data.internationalContracts.slice(0, 3).forEach((c, i) => {
+    const cx = pad + 32 + i * colW;
     ctx.textAlign = "left";
-    ctx.fillStyle = "#6B7280";
-    ctx.font = "bold 15px monospace";
-    ctx.fillText(contract.code, cx + 16, curY + 28);
+    ctx.fillStyle = "#6E6E73";
+    ctx.font = `600 17px ${FONT}`;
+    ctx.fillText(c.name, cx, curY + 74);
 
-    const cUp = contract.change.startsWith("+");
-    const cDown = contract.change.startsWith("-");
-    ctx.textAlign = "right";
-    ctx.fillStyle = cUp ? "#34D399" : cDown ? "#F87171" : "#9CA3AF";
-    ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(contract.change, cx + colW - 16, curY + 28);
+    ctx.fillStyle = "#1D1D1F";
+    ctx.font = `800 34px ${FONT}`;
+    ctx.fillText(c.price, cx, curY + 114);
 
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#D1D5DB";
-    ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
-    const shortName =
-      contract.name.length > 22 ? contract.name.slice(0, 22) + "…" : contract.name;
-    ctx.fillText(shortName, cx + 16, curY + 58);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "900 28px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(contract.price, cx + 16, curY + 100);
-
-    ctx.fillStyle = "#6B7280";
-    ctx.font = "400 14px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(contract.unit, cx + 16, curY + 122);
+    const cUp = c.change.startsWith("+");
+    const cDown = c.change.startsWith("-");
+    ctx.fillStyle = cUp ? "#137333" : cDown ? "#B91C1C" : "#6E6E73";
+    ctx.font = `700 18px ${FONT}`;
+    ctx.fillText(`${c.change}  ·  ${c.unit}`, cx, curY + 142);
   });
 
-  curY += 168;
+  // Divider inside card
+  ctx.strokeStyle = "rgba(0,0,0,0.07)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad + 32, curY + 168);
+  ctx.lineTo(W - pad - 32, curY + 168);
+  ctx.stroke();
 
-  // ═══════════════════════════════════════════
-  // SECTION 4: FUNDAMENTOS GLOBALES (USDA)
-  // ═══════════════════════════════════════════
-  ctx.fillStyle = "#6B7280";
-  ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  // Bottom half: 4 USDA Fundamentals
   ctx.textAlign = "left";
-  ctx.fillText("FUNDAMENTOS GLOBALES (USDA)", pad, curY + 20);
-  curY += 38;
+  ctx.fillStyle = "#86868B";
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillText("FUNDAMENTOS GLOBALES · USDA", pad + 32, curY + 202);
 
-  const macroColW = (W - pad * 2 - 15) / 2;
+  const uColW = (cardW - 64) / 2;
   data.macroIndicators.slice(0, 4).forEach((ind, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
-    const mx = pad + col * (macroColW + 15);
-    const my = curY + row * 90;
-
-    roundRect(mx, my, macroColW, 80, 14);
-    ctx.fillStyle = "rgba(17,24,39,0.7)";
-    ctx.fill();
+    const ux = pad + 32 + col * uColW;
+    const uy = curY + 244 + row * 56;
 
     ctx.textAlign = "left";
-    ctx.font = "28px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(ind.flag, mx + 14, my + 36);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 20px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(ind.country, mx + 52, my + 32);
+    ctx.font = `24px ${FONT}`;
+    ctx.fillText(ind.flag, ux, uy);
 
-    ctx.fillStyle = "#D1D5DB";
-    ctx.font = "700 18px monospace";
-    ctx.fillText(ind.productionEstimate, mx + 52, my + 60);
+    ctx.fillStyle = "#1D1D1F";
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText(`${ind.country}  ${ind.productionEstimate}`, ux + 36, uy);
 
-    ctx.fillStyle = ind.changeYoY.startsWith("+") ? "#34D399" : "#FBBF24";
-    ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText("(" + ind.changeYoY + " YoY)", mx + 220, my + 60);
-
-    const impactColors: Record<string, string> = {
-      alcista: "#34D399",
-      bajista: "#F87171",
-      neutral: "#6B7280",
-    };
-    ctx.textAlign = "right";
-    ctx.fillStyle = impactColors[ind.marketImpact] || "#6B7280";
-    ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
-    const impactLabel =
-      ind.marketImpact === "alcista"
-        ? "▲ ALCISTA"
-        : ind.marketImpact === "bajista"
-        ? "▼ BAJISTA"
-        : "◆ NEUTRAL";
-    ctx.fillText(impactLabel, mx + macroColW - 16, my + 32);
-    ctx.textAlign = "left";
+    ctx.fillStyle = ind.marketImpact === "alcista" ? "#137333" : ind.marketImpact === "bajista" ? "#B91C1C" : "#6E6E73";
+    ctx.font = `700 17px ${FONT}`;
+    ctx.fillText(
+      `(${ind.changeYoY}) · ${ind.marketImpact.toUpperCase()}`,
+      ux + 36,
+      uy + 23
+    );
   });
 
-  curY += 196;
+  curY += 374;
 
   // ═══════════════════════════════════════════
-  // FOOTER: CTA + Real Active URL
+  // FOOTER: REAL URL + WWW.AGRO-IA.COM
   // ═══════════════════════════════════════════
-  ctx.strokeStyle = "rgba(107,114,128,0.3)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(pad, curY);
-  ctx.lineTo(W - pad, curY);
-  ctx.stroke();
-  curY += 28;
-
-  roundRect(pad, curY, W - pad * 2, 60, 16);
-  const ctaGrad = ctx.createLinearGradient(pad, curY, W - pad, curY);
-  ctaGrad.addColorStop(0, "rgba(16,185,129,0.15)");
-  ctaGrad.addColorStop(1, "rgba(0,168,255,0.15)");
-  ctx.fillStyle = ctaGrad;
+  roundRect(pad, curY, cardW, 64, 20);
+  ctx.fillStyle = "#FFFFFF";
   ctx.fill();
-  ctx.strokeStyle = "rgba(16,185,129,0.3)";
+  ctx.strokeStyle = "rgba(0,0,0,0.06)";
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = "#D1D5DB";
-  ctx.font = "600 20px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Consultá la cotización actualizada →  " + appUrl, W / 2, curY + 38);
+  ctx.fillStyle = "#1D1D1F";
+  ctx.font = `600 21px ${FONT}`;
+  ctx.fillText(`Cotización en vivo:  ${appUrl}   ·   www.agro-ia.com`, W / 2, curY + 40);
 
-  curY += 84;
-
-  ctx.fillStyle = "#4B5563";
-  ctx.font = "400 15px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.textAlign = "center";
+  curY += 94;
+  ctx.fillStyle = "#86868B";
+  ctx.font = `500 16px ${FONT}`;
   ctx.fillText(
-    "AgroIA © " +
-      new Date().getFullYear() +
-      " · Valores informativos de referencia y proyección del mercado azucarero.",
+    `Agro-IA © ${new Date().getFullYear()} · Valores informativos de referencia y proyección del mercado azucarero.`,
     W / 2,
     curY
   );
@@ -447,13 +408,15 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
     }
   }, []);
 
-  const generatePlaca = useCallback(() => {
+  const generatePlaca = useCallback(async () => {
     if (!canvasRef.current) return;
     setIsGenerating(true);
 
+    const logoImg = await loadImage("/icons/agroia-wordmark.png");
     requestAnimationFrame(() => {
-      drawPlaca(canvasRef.current!, data, appUrl);
-      const url = canvasRef.current!.toDataURL("image/png", 1.0);
+      if (!canvasRef.current) return;
+      drawCupertinoPlaca(canvasRef.current, data, appUrl, logoImg);
+      const url = canvasRef.current.toDataURL("image/png", 1.0);
       setPreviewUrl(url);
       setIsGenerating(false);
       track("placa_generated");
@@ -465,7 +428,7 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
     track("placa_downloaded");
     const link = document.createElement("a");
     const fecha = new Date(data.lastUpdated).toISOString().slice(0, 10);
-    link.download = `AgroIA_Cotizacion_${fecha}.png`;
+    link.download = `Agro-IA_Cotizacion_${fecha}.png`;
     link.href = previewUrl;
     link.click();
   };
@@ -475,9 +438,9 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
     track("placa_shared");
 
     const caption =
-      `📊 *AGRO-IA | Cotización del Azúcar*\n` +
+      `📊 *Agro-IA | Cotización del Azúcar*\n` +
       `📍 *Spot:* $${data.spotPrice.value.toLocaleString("es-AR")} (${data.spotPrice.commercialTerms})\n` +
-      `🤖 *Proyección 7d:* $${data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR")} (Banda $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")}–$${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")})\n` +
+      `📈 *Proyección 7d:* $${data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR")} (Banda $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")}–$${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")})\n` +
       `📲 Ver en vivo: https://${appUrl}`;
 
     try {
@@ -486,14 +449,14 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
       );
       if (blob) {
         const fecha = new Date(data.lastUpdated).toISOString().slice(0, 10);
-        const file = new File([blob], `AgroIA_Cotizacion_${fecha}.png`, {
+        const file = new File([blob], `Agro-IA_Cotizacion_${fecha}.png`, {
           type: "image/png",
         });
 
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: "AgroIA - Cotización del Azúcar",
+            title: "Agro-IA · Cotización del Azúcar",
             text: caption,
           });
           return;
@@ -503,36 +466,33 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
       if (err?.name === "AbortError") return;
     }
 
-    // Fallback (desktop or browsers without file sharing): open WhatsApp text
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(caption)}`;
     window.open(waUrl, "_blank");
   };
 
   return (
-    <div className="bg-[#111827] rounded-2xl p-4 border border-gray-800 shadow-md space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <ImageIcon size={15} className="text-emerald-400" />
-          <h3 className="text-xs font-bold text-gray-200">
-            Placa de Cotización Diaria
-          </h3>
+    <section id="placa-whatsapp-section" className="px-5">
+      <div className="apple-surface rounded-[22px] p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[14px] font-semibold text-[#1D1D1F]">
+              Placa de Cotización Diaria
+            </h3>
+            <p className="text-[11px] text-[#6E6E73] mt-0.5">
+              Imagen oficial lista para grupos y estados de WhatsApp
+            </p>
+          </div>
+          <span className="text-[10px] font-semibold text-[#0071E3] bg-[#0071E3]/10 px-2.5 py-1 rounded-full shrink-0">
+            PNG HD
+          </span>
         </div>
-        <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
-          Para WhatsApp
-        </span>
-      </div>
 
-      <p className="text-[11px] text-gray-400 leading-relaxed">
-        Generá la imagen oficial con el precio, banda proyectada, mercados internacionales y USDA para reenviar a tus grupos o estados de WhatsApp:
-      </p>
+        <canvas ref={canvasRef} className="hidden" />
 
-      <canvas ref={canvasRef} className="hidden" />
-
-      <div className="flex gap-2">
         <button
           onClick={generatePlaca}
           disabled={isGenerating}
-          className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 bg-[#0071E3] hover:bg-[#0062C8] text-white font-semibold text-[13px] py-3 rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
         >
           {isGenerating ? (
             <Loader2 size={16} className="animate-spin" />
@@ -541,47 +501,43 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
           )}
           <span>
             {isGenerating
-              ? "Generando..."
+              ? "Generando placa..."
               : previewUrl
-              ? "Regenerar Placa Actualizada"
+              ? "Actualizar Placa del Día"
               : "Generar Placa del Día"}
           </span>
         </button>
+
+        {previewUrl && (
+          <div className="space-y-2.5 pt-1">
+            <div className="rounded-2xl overflow-hidden border border-black/[0.08] shadow-sm">
+              <img
+                src={previewUrl}
+                alt="Placa de cotización Agro-IA"
+                className="w-full h-auto"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={downloadPlaca}
+                className="flex items-center justify-center gap-1.5 bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] font-semibold text-[12px] py-2.5 rounded-xl transition-colors active:scale-[0.98]"
+              >
+                <Download size={14} />
+                <span>Descargar PNG</span>
+              </button>
+
+              <button
+                onClick={shareImageDirect}
+                className="flex items-center justify-center gap-1.5 bg-[#137333] hover:bg-[#0F5D29] text-white font-semibold text-[12px] py-2.5 rounded-xl transition-colors active:scale-[0.98]"
+              >
+                <Share2 size={14} />
+                <span>Compartir Placa</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-
-      {previewUrl && (
-        <div className="space-y-2.5 pt-1">
-          <div className="rounded-xl overflow-hidden border border-gray-700 shadow-lg">
-            <img
-              src={previewUrl}
-              alt="Placa de cotización AgroIA"
-              className="w-full h-auto"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={downloadPlaca}
-              className="flex items-center justify-center gap-1.5 bg-gray-800 hover:bg-gray-700 text-white font-semibold text-xs py-2.5 rounded-xl transition-colors active:scale-[0.98] border border-gray-700"
-            >
-              <Download size={14} />
-              <span>Descargar PNG</span>
-            </button>
-
-            <button
-              onClick={shareImageDirect}
-              className="flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-[#20BD5A] text-white font-semibold text-xs py-2.5 rounded-xl transition-colors active:scale-[0.98]"
-            >
-              <Share2 size={14} />
-              <span>Compartir Placa</span>
-            </button>
-          </div>
-
-          <p className="text-[10px] text-gray-500 text-center">
-            En celulares modernos, &quot;Compartir Placa&quot; adjunta la imagen directamente a WhatsApp.
-          </p>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

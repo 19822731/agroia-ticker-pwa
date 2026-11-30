@@ -1,12 +1,12 @@
 {
-  "name": "AgroIA - Precio y Mercado del Azúcar",
-  "short_name": "AgroIA",
-  "description": "Precio de referencia, pronóstico y fundamentos globales del mercado azucarero en tiempo real.",
+  "name": "Agro-IA · Precio del Azúcar",
+  "short_name": "Agro-IA",
+  "description": "Cotización de referencia del mercado azucarero argentino, proyección a 7 días y fundamentos globales.",
   "start_url": "/",
   "id": "/",
   "display": "standalone",
-  "background_color": "#0B0F19",
-  "theme_color": "#0B0F19",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -20,11 +20,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ]
 }

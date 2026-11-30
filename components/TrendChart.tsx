@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { MarketHistoryPoint } from "@/data/market-data";
-import { TrendingUp } from "lucide-react";
 
 interface TrendChartProps {
   data: MarketHistoryPoint[];
@@ -11,26 +10,29 @@ interface TrendChartProps {
 export default function TrendChart({ data }: TrendChartProps) {
   const [activePoint, setActivePoint] = useState<MarketHistoryPoint | null>(null);
 
-  // SVG dimensions
-  const width = 360;
-  const height = 140;
-  const paddingX = 25;
-  const paddingY = 20;
+  if (!data || data.length < 2) return null;
 
-  const prices = data.map((d) => (d.isForecast && d.predictedPrice ? d.predictedPrice : d.spotPrice));
-  const minPrice = Math.min(...prices) - 50;
-  const maxPrice = Math.max(...prices) + 50;
+  const width = 360;
+  const height = 120;
+  const paddingX = 10;
+  const paddingTop = 14;
+  const paddingBottom = 16;
+
+  const prices = data.map((d) =>
+    d.isForecast && d.predictedPrice ? d.predictedPrice : d.spotPrice
+  );
+  const minPrice = Math.min(...prices) - 40;
+  const maxPrice = Math.max(...prices) + 40;
   const priceRange = maxPrice - minPrice || 1;
 
-  const getX = (index: number) => {
-    return paddingX + (index / (data.length - 1)) * (width - paddingX * 2);
-  };
+  const getX = (index: number) =>
+    paddingX + (index / (data.length - 1)) * (width - paddingX * 2);
 
-  const getY = (val: number) => {
-    return height - paddingY - ((val - minPrice) / priceRange) * (height - paddingY * 2);
-  };
+  const getY = (val: number) =>
+    height -
+    paddingBottom -
+    ((val - minPrice) / priceRange) * (height - paddingTop - paddingBottom);
 
-  // Split history into actual vs forecast
   const actualPoints = data.filter((d) => !d.isForecast);
   const forecastIndexStart = data.findIndex((d) => d.isForecast);
 
@@ -38,118 +40,141 @@ export default function TrendChart({ data }: TrendChartProps) {
     .map((d, i) => `${i === 0 ? "M" : "L"} ${getX(i)} ${getY(d.spotPrice)}`)
     .join(" ");
 
-  // Forecast path connects from the last actual point to the end
+  const lastActualIdx = actualPoints.length - 1;
+  const areaPath =
+    actualPoints.length > 1
+      ? `${actualPath} L ${getX(lastActualIdx)} ${height - paddingBottom} L ${getX(0)} ${
+          height - paddingBottom
+        } Z`
+      : "";
+
   let forecastPath = "";
-  if (forecastIndexStart !== -1) {
-    const startPointIndex = forecastIndexStart - 1;
-    const forecastSegment = data.slice(startPointIndex);
-    forecastPath = forecastSegment
+  if (forecastIndexStart > 0) {
+    const startIdx = forecastIndexStart - 1;
+    const segment = data.slice(startIdx);
+    forecastPath = segment
       .map((d, i) => {
-        const globalIdx = startPointIndex + i;
-        const val = d.predictedPrice || d.spotPrice;
-        return `${i === 0 ? "M" : "L"} ${getX(globalIdx)} ${getY(val)}`;
+        const gIdx = startIdx + i;
+        const val = d.isForecast && d.predictedPrice ? d.predictedPrice : d.spotPrice;
+        return `${i === 0 ? "M" : "L"} ${getX(gIdx)} ${getY(val)}`;
       })
       .join(" ");
   }
 
-  const currentDisplayPoint = activePoint || data[data.length - 1];
+  const displayPoint = activePoint || data[lastActualIdx] || data[data.length - 1];
+  const displayVal =
+    displayPoint.isForecast && displayPoint.predictedPrice
+      ? displayPoint.predictedPrice
+      : displayPoint.spotPrice;
 
   return (
-    <div className="bg-[#111827] rounded-2xl p-4 border border-gray-800 shadow-md">
-      <div className="flex items-center justify-between mb-2">
-        <div>
-          <h3 className="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-            <TrendingUp size={14} className="text-[#00A8FF]" />
-            Evolución & Proyección
-          </h3>
-          <p className="text-[10px] text-gray-500">Últimos 14 días + 7 días pronóstico</p>
-        </div>
-
-        {/* Dynamic value on hover or current */}
-        <div className="text-right">
-          <span className="text-xs font-mono font-bold text-white">
-            ${(currentDisplayPoint.isForecast ? currentDisplayPoint.predictedPrice : currentDisplayPoint.spotPrice)?.toLocaleString("es-AR")}
-          </span>
-          <span className="text-[10px] text-gray-400 ml-1.5 font-mono">
-            {currentDisplayPoint.displayDate} {currentDisplayPoint.isForecast ? "(Est)" : ""}
-          </span>
-        </div>
+    <section className="px-5 pt-2 pb-1">
+      {/* Subtle interactive readout */}
+      <div className="flex items-center justify-between text-[11px] mb-1">
+        <span className="text-[#86868B] font-medium">
+          {activePoint
+            ? `${activePoint.displayDate} ${activePoint.isForecast ? "· Proyección" : "· Spot"}`
+            : "Evolución 14 días + proyección 7d"}
+        </span>
+        <span className="font-semibold text-[#1D1D1F] tabular-nums-strict">
+          ${displayVal.toLocaleString("es-AR")}
+        </span>
       </div>
 
-      {/* SVG Canvas */}
-      <div className="relative w-full h-[140px] select-none">
+      {/* Borderless Apple Stocks SVG Chart */}
+      <div className="relative w-full h-[120px] select-none">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-full overflow-visible"
           onMouseLeave={() => setActivePoint(null)}
         >
-          {/* Subtle Grid Lines */}
+          <defs>
+            <linearGradient id="cupertinoArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0071E3" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#0071E3" stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle horizontal hairlines */}
           <line
             x1={paddingX}
-            y1={paddingY}
+            y1={paddingTop}
             x2={width - paddingX}
-            y2={paddingY}
-            stroke="#1F2937"
-            strokeDasharray="3 3"
+            y2={paddingTop}
+            stroke="rgba(0,0,0,0.05)"
+            strokeDasharray="2 3"
           />
           <line
             x1={paddingX}
-            y1={height / 2}
+            y1={height - paddingBottom}
             x2={width - paddingX}
-            y2={height / 2}
-            stroke="#1F2937"
-            strokeDasharray="3 3"
-          />
-          <line
-            x1={paddingX}
-            y1={height - paddingY}
-            x2={width - paddingX}
-            y2={height - paddingY}
-            stroke="#1F2937"
-            strokeDasharray="3 3"
+            y2={height - paddingBottom}
+            stroke="rgba(0,0,0,0.06)"
           />
 
-          {/* Historical Path (Solid Cyan) */}
+          {/* Area fill under historical line */}
+          {areaPath && <path d={areaPath} fill="url(#cupertinoArea)" />}
+
+          {/* Historical line (Apple Blue) */}
           <path
             d={actualPath}
             fill="none"
-            stroke="#00A8FF"
-            strokeWidth="2.5"
+            stroke="#0071E3"
+            strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
 
-          {/* Forecast Path (Dashed Amber/Teal) */}
+          {/* Forecast dashed line (Warm Amber) */}
           {forecastPath && (
             <path
               d={forecastPath}
               fill="none"
-              stroke="#F59E0B"
-              strokeWidth="2.5"
+              stroke="#D97706"
+              strokeWidth="2.2"
               strokeDasharray="4 4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           )}
 
-          {/* Data Points */}
+          {/* Interactive nodes */}
           {data.map((point, i) => {
-            const val = point.isForecast && point.predictedPrice ? point.predictedPrice : point.spotPrice;
+            const val =
+              point.isForecast && point.predictedPrice
+                ? point.predictedPrice
+                : point.spotPrice;
             const cx = getX(i);
             const cy = getY(val);
             const isHovered = activePoint?.date === point.date;
+            const isKeyNode = i === lastActualIdx || i === data.length - 1;
 
             return (
-              <g key={point.date} className="cursor-pointer" onClick={() => setActivePoint(point)}>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isHovered ? 5 : point.isForecast ? 3.5 : 2.5}
-                  fill={point.isForecast ? "#F59E0B" : "#00A8FF"}
-                  stroke="#0B0F19"
-                  strokeWidth="2"
-                />
-                {/* Invisible larger hit target for mobile tapping */}
+              <g
+                key={point.date}
+                className="cursor-pointer"
+                onClick={() => setActivePoint(point)}
+              >
+                {isHovered && (
+                  <line
+                    x1={cx}
+                    y1={paddingTop}
+                    x2={cx}
+                    y2={height - paddingBottom}
+                    stroke="rgba(0,0,0,0.14)"
+                    strokeWidth="1"
+                  />
+                )}
+                {(isKeyNode || isHovered) && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={isHovered ? 5 : 4}
+                    fill={point.isForecast ? "#D97706" : "#0071E3"}
+                    stroke="#F5F5F7"
+                    strokeWidth="2"
+                  />
+                )}
                 <circle
                   cx={cx}
                   cy={cy}
@@ -164,20 +189,16 @@ export default function TrendChart({ data }: TrendChartProps) {
         </svg>
       </div>
 
-      {/* Legend & Labels */}
-      <div className="flex items-center justify-between text-[10px] text-gray-400 mt-2 pt-2 border-t border-gray-800/60">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1">
-            <span className="w-2.5 h-1 bg-[#00A8FF] rounded-full inline-block" />
-            <span>Spot Observado</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="w-2.5 h-1 bg-[#F59E0B] rounded-full inline-block border-t border-dashed border-[#F59E0B]" />
-            <span>Pronóstico AgroIA</span>
-          </div>
-        </div>
-        <span className="text-gray-500 font-mono">Toca un punto p/ detalle</span>
+      {/* Minimal X-axis labels */}
+      <div className="flex items-center justify-between text-[10px] font-medium text-[#86868B] mt-0.5">
+        <span>{data[0]?.displayDate}</span>
+        <span className="text-[#0071E3]">
+          Spot · {actualPoints[lastActualIdx]?.displayDate}
+        </span>
+        <span className="text-[#B45309]">
+          Est. · {data[data.length - 1]?.displayDate}
+        </span>
       </div>
-    </div>
+    </section>
   );
 }

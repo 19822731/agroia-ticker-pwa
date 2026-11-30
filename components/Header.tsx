@@ -1,14 +1,22 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Download, Share2, Sparkles } from "lucide-react";
+import { Download, Share2, RefreshCw } from "lucide-react";
 import { track } from "@vercel/analytics";
 
 interface HeaderProps {
   onShare: () => void;
+  onRefresh: () => void;
+  isRefreshing: boolean;
+  updatedLabel: string;
 }
 
-export default function Header({ onShare }: HeaderProps) {
+export default function Header({
+  onShare,
+  onRefresh,
+  isRefreshing,
+  updatedLabel,
+}: HeaderProps) {
   const [isStandalone, setIsStandalone] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -39,54 +47,70 @@ export default function Header({ onShare }: HeaderProps) {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
       if (isIOS) {
         alert(
-          "Para instalar en tu iPhone: tocá el botón 'Compartir' en Safari y luego seleccioná 'Agregar al inicio'."
+          "Para instalar Agro-IA en tu iPhone:\n1. Tocá el botón 'Compartir' de Safari\n2. Seleccioná 'Agregar al inicio'"
         );
       } else {
         alert(
-          "Para instalar AgroIA: abrí el menú del navegador (⋮) y tocá 'Instalar aplicación' o 'Agregar a pantalla principal'."
+          "Para instalar Agro-IA en tu celular:\nAbrí el menú del navegador (⋮) y tocá 'Instalar aplicación'."
         );
       }
     }
   };
 
   return (
-    <header className="flex items-center justify-between py-3 mb-2 border-b border-gray-800">
-      <div className="flex items-center gap-2">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#00A8FF] to-[#10B981] flex items-center justify-center shadow-lg shadow-[#10B981]/20">
-          <span className="text-white font-black text-lg tracking-wider">A</span>
-        </div>
-        <div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="font-extrabold text-lg tracking-tight text-white">AGRO-IA</h1>
-            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-0.5">
-              <Sparkles size={10} />
-              REFERENCIA
-            </span>
-          </div>
-          <p className="text-[11px] text-gray-400 font-medium">
-            Mercado Azucarero & Fundamentos Macro
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onShare}
-          title="Compartir cotización"
-          className="p-2 rounded-lg bg-gray-800/80 hover:bg-gray-700 text-gray-300 transition-colors active:scale-95"
+    <header className="sticky top-0 z-30 glass-bar border-b border-black/[0.06] px-5 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <a
+          href="https://www.agro-ia.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2.5 group"
+          title="Ir a www.agro-ia.com"
         >
-          <Share2 size={17} />
-        </button>
+          <img
+            src="/icons/agroia-wordmark.png"
+            alt="Agro-IA"
+            className="h-6 w-auto object-contain"
+          />
+          <span className="h-4 w-[1px] bg-black/10" />
+          <span className="text-[11px] font-medium text-[#6E6E73] tracking-tight">
+            Mercado Azucarero
+          </span>
+        </a>
 
-        {!isStandalone && (
+        <div className="flex items-center gap-1.5">
           <button
-            onClick={handleInstall}
-            className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow hover:opacity-95 active:scale-95 transition-all"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            title={`Actualizado: ${updatedLabel}`}
+            aria-label="Actualizar cotización"
+            className="p-2 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition-colors active:scale-95"
           >
-            <Download size={14} />
-            <span>App</span>
+            <RefreshCw
+              size={15}
+              className={isRefreshing ? "animate-spin text-[#0071E3]" : ""}
+            />
           </button>
-        )}
+
+          <button
+            onClick={onShare}
+            title="Compartir cotización"
+            aria-label="Compartir cotización"
+            className="p-2 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition-colors active:scale-95"
+          >
+            <Share2 size={15} />
+          </button>
+
+          {!isStandalone && (
+            <button
+              onClick={handleInstall}
+              className="flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-black text-white transition-all active:scale-95"
+            >
+              <Download size={12} />
+              <span>App</span>
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

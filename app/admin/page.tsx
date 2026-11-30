@@ -36,6 +36,9 @@ const ROLE_LABELS: Record<string, string> = {
   otro: "Otro",
 };
 
+const INPUT_CLASS =
+  "w-full bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-xl px-3 py-2 text-[13px] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none transition-colors";
+
 export default function AdminPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -48,7 +51,9 @@ export default function AdminPage() {
   const [localFactorsText, setLocalFactorsText] = useState("");
   const [globalFactorsText, setGlobalFactorsText] = useState("");
   const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [saveMessage, setSaveMessage] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
 
   const [leads, setLeads] = useState<LeadRow[]>([]);
   const [leadsTotal, setLeadsTotal] = useState(0);
@@ -137,7 +142,10 @@ export default function AdminPage() {
       const expectedPct =
         spotVal > 0 ? Number((((forecastVal - spotVal) / spotVal) * 100).toFixed(2)) : 0;
 
-      const savingsBag = Math.max(0, Math.round(spotVal - Number(market.directTradingBenefit.suggestedDirectPrice)));
+      const savingsBag = Math.max(
+        0,
+        Math.round(spotVal - Number(market.directTradingBenefit.suggestedDirectPrice))
+      );
 
       const payload: MarketDataPayload = {
         ...market,
@@ -201,7 +209,7 @@ export default function AdminPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `AgroIA_Leads_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `Agro-IA_Leads_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -210,7 +218,11 @@ export default function AdminPage() {
     if (!market) return;
     const contracts = market.internationalContracts.map((c) =>
       c.code.toUpperCase().includes("LSU") || c.name.includes("#5")
-        ? { ...c, [field]: value, trend: value.startsWith("-") ? ("down" as const) : ("up" as const) }
+        ? {
+            ...c,
+            [field]: value,
+            trend: value.startsWith("-") ? ("down" as const) : ("up" as const),
+          }
         : c
     );
     setMarket({ ...market, internationalContracts: contracts });
@@ -222,8 +234,8 @@ export default function AdminPage() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center text-gray-400 gap-2 text-sm">
-        <Loader2 size={18} className="animate-spin text-emerald-400" />
+      <div className="min-h-[60vh] flex items-center justify-center text-[#6E6E73] gap-2 text-sm px-5">
+        <Loader2 size={18} className="animate-spin text-[#0071E3]" />
         <span>Verificando acceso...</span>
       </div>
     );
@@ -231,35 +243,35 @@ export default function AdminPage() {
 
   if (!authenticated) {
     return (
-      <div className="min-h-[75vh] flex flex-col justify-center">
-        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-              <Lock size={20} />
+      <div className="min-h-[80vh] flex flex-col justify-center px-5">
+        <div className="apple-surface rounded-[24px] p-6 space-y-5">
+          <div className="space-y-3">
+            <img
+              src="/icons/agroia-wordmark.png"
+              alt="Agro-IA"
+              className="h-7 w-auto object-contain"
+            />
+            <div className="flex items-center gap-2 text-[#1D1D1F]">
+              <Lock size={16} className="text-[#6E6E73]" />
+              <h1 className="text-[16px] font-bold">Panel de Administración</h1>
             </div>
-            <div>
-              <h1 className="text-base font-extrabold text-white">Panel Admin · AgroIA</h1>
-              <p className="text-xs text-gray-400">Gestión de precios, pronósticos y leads</p>
-            </div>
+            <p className="text-[12px] text-[#6E6E73]">
+              Ingresá tu clave para actualizar precios, pronósticos y descargar leads de WhatsApp.
+            </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                Clave de administrador
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                placeholder="Ingresá tu clave"
-                className="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="Clave de administrador"
+              className={`${INPUT_CLASS} py-3`}
+            />
 
             {authError && (
-              <div className="flex items-center gap-2 text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2 text-[12px] text-[#B91C1C] bg-[#FEE2E2] rounded-xl px-3 py-2">
                 <AlertCircle size={14} />
                 <span>{authError}</span>
               </div>
@@ -268,16 +280,16 @@ export default function AdminPage() {
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full bg-[#0071E3] hover:bg-[#0062C8] text-white font-semibold text-[14px] py-3 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loggingIn && <Loader2 size={15} className="animate-spin" />}
-              <span>Ingresar al Panel</span>
+              <span>Ingresar</span>
             </button>
           </form>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white pt-1"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
           >
             <ArrowLeft size={13} />
             <span>Volver al ticker público</span>
@@ -288,29 +300,31 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="space-y-4 pb-10">
+    <div className="px-5 py-5 space-y-4 pb-12">
       {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+      <div className="flex items-center justify-between border-b border-black/[0.08] pb-3.5">
         <div>
-          <h1 className="text-base font-extrabold text-white flex items-center gap-2">
-            <span>Panel Admin AgroIA</span>
-          </h1>
-          <p className="text-[11px] text-gray-400">
-            NY #11 y Dólar Mayorista se actualizan automáticamente en vivo.
+          <img
+            src="/icons/agroia-wordmark.png"
+            alt="Agro-IA"
+            className="h-5 w-auto object-contain mb-1"
+          />
+          <p className="text-[11px] text-[#6E6E73]">
+            NY #11 y Dólar se actualizan automáticamente en vivo.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Link
             href="/"
-            className="text-xs px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center gap-1"
+            className="text-[12px] font-semibold px-3 py-1.5 rounded-full bg-white border border-black/[0.08] text-[#1D1D1F] hover:bg-black/[0.03] flex items-center gap-1"
           >
             <ArrowLeft size={13} />
-            <span>Ver App</span>
+            <span>App</span>
           </Link>
           <button
             onClick={handleLogout}
-            className="text-xs px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/60 text-red-300 border border-red-900/50 flex items-center gap-1"
+            className="text-[12px] font-semibold px-3 py-1.5 rounded-full bg-[#FEE2E2] text-[#B91C1C] flex items-center gap-1"
           >
             <LogOut size={13} />
             <span>Salir</span>
@@ -318,29 +332,29 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-2 gap-2 bg-gray-900/80 p-1 rounded-xl border border-gray-800">
+      {/* Segmented Control (Apple iOS style) */}
+      <div className="grid grid-cols-2 gap-1 bg-black/[0.06] p-1 rounded-xl">
         <button
           onClick={() => setActiveTab("market")}
-          className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-all ${
             activeTab === "market"
-              ? "bg-emerald-500 text-black"
-              : "text-gray-400 hover:text-white"
+              ? "bg-white text-[#1D1D1F] shadow-sm"
+              : "text-[#6E6E73] hover:text-[#1D1D1F]"
           }`}
         >
           <TrendingUp size={14} />
-          <span>Cotización y Pronóstico</span>
+          <span>Cotización</span>
         </button>
         <button
           onClick={() => setActiveTab("leads")}
-          className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-semibold transition-all ${
             activeTab === "leads"
-              ? "bg-emerald-500 text-black"
-              : "text-gray-400 hover:text-white"
+              ? "bg-white text-[#1D1D1F] shadow-sm"
+              : "text-[#6E6E73] hover:text-[#1D1D1F]"
           }`}
         >
           <Users size={14} />
-          <span>Leads WhatsApp ({leadsTotal})</span>
+          <span>Leads ({leadsTotal})</span>
         </button>
       </div>
 
@@ -349,10 +363,10 @@ export default function AdminPage() {
         <form onSubmit={handleSaveMarket} className="space-y-4">
           {saveMessage && (
             <div
-              className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2 border ${
+              className={`rounded-2xl px-4 py-3 text-[12px] font-semibold flex items-center gap-2 ${
                 saveMessage.type === "ok"
-                  ? "bg-emerald-950/70 border-emerald-600/50 text-emerald-300"
-                  : "bg-red-950/70 border-red-700/50 text-red-300"
+                  ? "bg-[#E6F4EA] text-[#137333]"
+                  : "bg-[#FEE2E2] text-[#B91C1C]"
               }`}
             >
               {saveMessage.type === "ok" ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
@@ -361,14 +375,16 @@ export default function AdminPage() {
           )}
 
           {/* Spot */}
-          <section className="bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+          <section className="apple-surface rounded-[22px] p-4 space-y-3">
+            <h2 className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">
               1. Precio Spot Local
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">Precio Spot (ARS / 50kg)</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Precio Spot (ARS / 50kg)
+                </label>
                 <input
                   type="number"
                   value={market.spotPrice.value}
@@ -378,11 +394,13 @@ export default function AdminPage() {
                       spotPrice: { ...market.spotPrice, value: Number(e.target.value) },
                     })
                   }
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono font-bold text-white"
+                  className={`${INPUT_CLASS} font-bold tabular-nums-strict`}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">Variación vs anterior ($)</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Variación vs ant. ($)
+                </label>
                 <input
                   type="number"
                   value={market.spotPrice.changeAmount}
@@ -395,13 +413,15 @@ export default function AdminPage() {
                       spotPrice: { ...market.spotPrice, changeAmount: diff, changePercent: pct },
                     });
                   }}
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                  className={`${INPUT_CLASS} tabular-nums-strict`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">Condiciones Comerciales</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                Condiciones Comerciales
+              </label>
               <input
                 type="text"
                 value={market.spotPrice.commercialTerms}
@@ -411,13 +431,14 @@ export default function AdminPage() {
                     spotPrice: { ...market.spotPrice, commercialTerms: e.target.value },
                   })
                 }
-                placeholder="Ej: Puesto en Ingenio (Tucumán) · Contado s/IVA"
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">Fuente / Referencia</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                Fuente / Referencia
+              </label>
               <input
                 type="text"
                 value={market.spotPrice.source}
@@ -427,20 +448,22 @@ export default function AdminPage() {
                     spotPrice: { ...market.spotPrice, source: e.target.value },
                   })
                 }
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                className={INPUT_CLASS}
               />
             </div>
           </section>
 
           {/* Forecast */}
-          <section className="bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-[#38BDF8] uppercase tracking-wider">
-              2. Pronóstico AgroIA (7 Días)
+          <section className="apple-surface rounded-[22px] p-4 space-y-3">
+            <h2 className="text-[11px] font-bold text-[#0071E3] uppercase tracking-wider">
+              2. Proyección Agro-IA (7 Días)
             </h2>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">Proyección ($)</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Proyección ($)
+                </label>
                 <input
                   type="number"
                   value={market.agroiaForecast.nextWeekPrice}
@@ -453,11 +476,13 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white"
+                  className={`${INPUT_CLASS} tabular-nums-strict`}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">Banda Mín ($)</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Banda Mín ($)
+                </label>
                 <input
                   type="number"
                   value={market.agroiaForecast.priceRange.min}
@@ -473,11 +498,13 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white"
+                  className={`${INPUT_CLASS} tabular-nums-strict`}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">Banda Máx ($)</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Banda Máx ($)
+                </label>
                 <input
                   type="number"
                   value={market.agroiaForecast.priceRange.max}
@@ -493,13 +520,15 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-2 text-sm font-mono text-white"
+                  className={`${INPUT_CLASS} tabular-nums-strict`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">Tendencia / Sesgo</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                Tendencia / Sesgo
+              </label>
               <select
                 value={market.agroiaForecast.sentiment}
                 onChange={(e) =>
@@ -511,7 +540,7 @@ export default function AdminPage() {
                     },
                   })
                 }
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                className={INPUT_CLASS}
               >
                 <option value="alcista">Alcista (Presión al alza)</option>
                 <option value="bajista">Bajista (Corrección / presión a la baja)</option>
@@ -520,7 +549,9 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">Resumen del pronóstico</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                Resumen del pronóstico
+              </label>
               <textarea
                 rows={2}
                 value={market.agroiaForecast.sentimentSummary}
@@ -530,21 +561,21 @@ export default function AdminPage() {
                     agroiaForecast: { ...market.agroiaForecast, sentimentSummary: e.target.value },
                   })
                 }
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                className={INPUT_CLASS}
               />
             </div>
           </section>
 
           {/* PRD & London #5 */}
-          <section className="bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+          <section className="apple-surface rounded-[22px] p-4 space-y-3">
+            <h2 className="text-[11px] font-bold text-[#137333] uppercase tracking-wider">
               3. Precio Directo (PRD) & Londres #5
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">
-                  Precio Directo Sugerido ($)
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Precio Directo ($)
                 </label>
                 <input
                   type="number"
@@ -558,12 +589,12 @@ export default function AdminPage() {
                       },
                     })
                   }
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                  className={`${INPUT_CLASS} tabular-nums-strict`}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">
-                  WhatsApp Comercial AgroIA
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  WhatsApp Comercial
                 </label>
                 <input
                   type="tel"
@@ -578,34 +609,33 @@ export default function AdminPage() {
                     })
                   }
                   placeholder="Ej: 5493815551234"
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                  className={INPUT_CLASS}
                 />
               </div>
             </div>
 
             {londonContract && (
-              <div className="grid grid-cols-2 gap-3 pt-1 border-t border-gray-800">
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-black/[0.06]">
                 <div>
-                  <label className="block text-[11px] text-gray-400 mb-1">
-                    Londres Contrato #5 (USD/Ton)
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                    Londres #5 (USD/Ton)
                   </label>
                   <input
                     type="text"
                     value={londonContract.price}
                     onChange={(e) => updateLondonContract("price", e.target.value)}
-                    className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                    className={`${INPUT_CLASS} tabular-nums-strict`}
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-gray-400 mb-1">
+                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                     Variación Londres #5
                   </label>
                   <input
                     type="text"
                     value={londonContract.change}
                     onChange={(e) => updateLondonContract("change", e.target.value)}
-                    placeholder="+0.42%"
-                    className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono text-white"
+                    className={`${INPUT_CLASS} tabular-nums-strict`}
                   />
                 </div>
               </div>
@@ -613,13 +643,15 @@ export default function AdminPage() {
           </section>
 
           {/* Rationale */}
-          <section className="bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-gray-200 uppercase tracking-wider">
-              4. Análisis Ejecutivo (¿Por qué se mueve?)
+          <section className="apple-surface rounded-[22px] p-4 space-y-3">
+            <h2 className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">
+              4. Análisis Ejecutivo
             </h2>
 
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">Titular breve</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                Titular breve
+              </label>
               <input
                 type="text"
                 value={market.marketRationale.headline}
@@ -629,12 +661,14 @@ export default function AdminPage() {
                     marketRationale: { ...market.marketRationale, headline: e.target.value },
                   })
                 }
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-gray-400 mb-1">Resumen ejecutivo</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                Resumen ejecutivo
+              </label>
               <textarea
                 rows={3}
                 value={market.marketRationale.executiveSummary}
@@ -647,31 +681,31 @@ export default function AdminPage() {
                     },
                   })
                 }
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Factores Locales (uno por línea)
                 </label>
                 <textarea
                   rows={4}
                   value={localFactorsText}
                   onChange={(e) => setLocalFactorsText(e.target.value)}
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                  className={INPUT_CLASS}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Factores Globales (uno por línea)
                 </label>
                 <textarea
                   rows={4}
                   value={globalFactorsText}
                   onChange={(e) => setGlobalFactorsText(e.target.value)}
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white"
+                  className={INPUT_CLASS}
                 />
               </div>
             </div>
@@ -680,10 +714,10 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-extrabold text-sm py-3.5 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50"
+            className="w-full bg-[#0071E3] hover:bg-[#0062C8] text-white font-semibold text-[14px] py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50"
           >
             {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-            <span>{saving ? "Publicando en vivo..." : "Publicar Cotización Ahora"}</span>
+            <span>{saving ? "Publicando..." : "Publicar Cotización Ahora"}</span>
           </button>
         </form>
       )}
@@ -691,46 +725,40 @@ export default function AdminPage() {
       {/* TAB 2: LEADS */}
       {activeTab === "leads" && (
         <div className="space-y-3">
-          {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {["productor", "ingenio", "distribuidor", "industria"].map((roleKey) => (
-              <div
-                key={roleKey}
-                className="bg-[#111827] border border-gray-800 rounded-xl p-3 text-center"
-              >
-                <p className="text-xl font-black text-white font-mono">
+              <div key={roleKey} className="apple-surface rounded-2xl p-3 text-center">
+                <p className="text-[22px] font-bold text-[#1D1D1F] tabular-nums-strict">
                   {leadsByRole[roleKey] || 0}
                 </p>
-                <p className="text-[10px] text-gray-400 capitalize">{roleKey}</p>
+                <p className="text-[11px] text-[#6E6E73] capitalize">{roleKey}</p>
               </div>
             ))}
           </div>
 
-          {/* Actions */}
           <div className="flex items-center justify-between">
             <button
               onClick={loadAdminData}
               disabled={loadingLeads}
-              className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center gap-1.5"
+              className="text-[12px] font-semibold px-3 py-1.5 rounded-full bg-white border border-black/[0.08] text-[#1D1D1F] flex items-center gap-1.5"
             >
               <RefreshCw size={13} className={loadingLeads ? "animate-spin" : ""} />
-              <span>Actualizar lista</span>
+              <span>Actualizar</span>
             </button>
 
             <button
               onClick={exportLeadsCsv}
               disabled={leads.length === 0}
-              className="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5 disabled:opacity-40"
+              className="text-[12px] font-semibold px-3.5 py-1.5 rounded-full bg-[#1D1D1F] text-white flex items-center gap-1.5 disabled:opacity-40"
             >
               <Download size={13} />
               <span>Exportar CSV</span>
             </button>
           </div>
 
-          {/* Leads list */}
-          <div className="bg-[#111827] border border-gray-800 rounded-2xl divide-y divide-gray-800 overflow-hidden">
+          <div className="apple-surface rounded-[22px] divide-y divide-black/[0.06] overflow-hidden">
             {leads.length === 0 ? (
-              <div className="p-8 text-center text-xs text-gray-500">
+              <div className="p-8 text-center text-[12px] text-[#86868B]">
                 Todavía no hay suscriptores registrados. Cuando alguien deje su número en la app,
                 aparecerá aquí en tiempo real.
               </div>
@@ -738,13 +766,15 @@ export default function AdminPage() {
               leads.map((lead) => {
                 const digits = lead.phone.replace(/\D/g, "");
                 return (
-                  <div key={lead.id} className="p-3.5 flex items-center justify-between gap-3">
+                  <div key={lead.id} className="p-4 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">
+                      <p className="text-[13px] font-semibold text-[#1D1D1F] truncate">
                         {lead.name || "Sin nombre"}
                       </p>
-                      <p className="text-xs font-mono text-emerald-400">{lead.phone}</p>
-                      <p className="text-[10px] text-gray-500 mt-0.5">
+                      <p className="text-[13px] font-medium text-[#0071E3] tabular-nums-strict">
+                        {lead.phone}
+                      </p>
+                      <p className="text-[11px] text-[#86868B] mt-0.5">
                         {ROLE_LABELS[lead.role] || lead.role} ·{" "}
                         {new Date(lead.updated_at).toLocaleString("es-AR", {
                           day: "2-digit",
@@ -759,7 +789,7 @@ export default function AdminPage() {
                       href={`https://wa.me/${digits}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] border border-[#25D366]/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1"
+                      className="shrink-0 bg-[#E6F4EA] hover:bg-[#D4ECD9] text-[#137333] px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center gap-1"
                     >
                       <MessageCircle size={13} />
                       <span>WhatsApp</span>

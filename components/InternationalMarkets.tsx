@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { Scale, TrendingUp, TrendingDown } from "lucide-react";
 import { InternationalContract } from "@/data/market-data";
 
 interface InternationalMarketsProps {
@@ -12,74 +11,69 @@ export default function InternationalMarkets({ contracts }: InternationalMarkets
   const hasLive = contracts.some((c) => c.isLive);
 
   return (
-    <div className="bg-[#111827] rounded-2xl p-4 border border-gray-800 shadow-md">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-1.5">
-          <Scale size={15} className="text-blue-400" />
-          <h3 className="text-xs font-bold text-gray-200">
-            Mercados Internacionales & Dólar
+    <section className="px-5">
+      <div className="apple-surface rounded-[22px] overflow-hidden">
+        {/* Section Header */}
+        <div className="px-4 py-3 border-b border-black/[0.06] flex items-center justify-between">
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
+            Mercados Externos & Dólar
           </h3>
+          {hasLive && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#137333]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#137333] animate-pulse" />
+              En vivo
+            </span>
+          )}
         </div>
-        <span className="text-[10px] text-gray-400 font-mono flex items-center gap-1">
-          {hasLive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
-          {hasLive ? "Feed en vivo" : "ICE NY & Londres"}
-        </span>
-      </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        {contracts.map((item) => {
-          const isUp = item.trend === "up" || item.change.startsWith("+");
-          const isDown = item.trend === "down" || item.change.startsWith("-");
-          return (
-            <div
-              key={item.code}
-              className="bg-gray-900/80 rounded-xl p-2.5 border border-gray-800 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-mono text-gray-400 truncate">{item.code}</span>
-                  {item.isLive && (
-                    <span
-                      title="Actualizado automáticamente vía API"
-                      className="text-[8px] font-bold uppercase px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0"
-                    >
-                      LIVE
+        {/* Continuous iOS Grouped List */}
+        <div className="divide-y divide-black/[0.06]">
+          {contracts.map((item) => {
+            const isUp = item.trend === "up" || item.change.startsWith("+");
+            const isDown = item.trend === "down" || item.change.startsWith("-");
+
+            return (
+              <div
+                key={item.code}
+                className="px-4 py-3.5 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[14px] font-semibold text-[#1D1D1F] truncate">
+                      {item.name}
                     </span>
-                  )}
+                    {item.isLive && (
+                      <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] shrink-0">
+                        LIVE
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#86868B] mt-0.5 truncate">
+                    {item.market} · {item.unit}
+                  </p>
                 </div>
-                <p
-                  className="text-[11px] font-semibold text-gray-200 mt-1 line-clamp-1"
-                  title={item.name}
-                >
-                  {item.name}
-                </p>
-              </div>
 
-              <div className="mt-2 pt-1.5 border-t border-gray-800/80">
-                <span className="text-sm font-extrabold text-white font-mono block">
-                  {item.price}
-                </span>
-                <div className="flex items-center justify-between mt-0.5 gap-1">
-                  <span className="text-[9px] text-gray-500 truncate">{item.unit}</span>
-                  <span
-                    className={`inline-flex items-center text-[9px] font-bold shrink-0 ${
+                <div className="text-right tabular-nums-strict shrink-0">
+                  <p className="text-[16px] font-semibold text-[#1D1D1F] tracking-tight">
+                    {item.price}
+                  </p>
+                  <p
+                    className={`text-[11px] font-semibold mt-0.5 ${
                       isUp
-                        ? "text-emerald-400"
+                        ? "text-[#137333]"
                         : isDown
-                        ? "text-red-400"
-                        : "text-gray-400"
+                        ? "text-[#B91C1C]"
+                        : "text-[#86868B]"
                     }`}
                   >
-                    {isUp && <TrendingUp size={10} className="mr-0.5" />}
-                    {isDown && <TrendingDown size={10} className="mr-0.5" />}
                     {item.change}
-                  </span>
+                  </p>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
