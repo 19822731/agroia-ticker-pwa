@@ -1,0 +1,42 @@
+name: AgroIA Weekly CACTU & Models Sync
+
+on:
+  # Ejecución automática todos los lunes y jueves a las 11:00 hs ART (14:00 UTC)
+  schedule:
+    - cron: "0 14 * * 1,4"
+  # Ejecución manual desde GitHub o desde el botón del panel /admin
+  workflow_dispatch:
+
+jobs:
+  sync-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias mínimas
+        run: |
+          pip install --no-cache-dir numpy pandas scipy openpyxl
+
+      - name: Ejecutar sincronización CACTU + APIs + Modelos A/B y publicar
+        env:
+          AGROIA_ADMIN_TOKEN: ${{ secrets.AGROIA_ADMIN_TOKEN }}
+          AGROIA_PUBLISH_URL: ${{ secrets.AGROIA_PUBLISH_URL }}
+        run: |
+          python3 scripts/agroia_sync_and_models.py \
+            --history-csv data/dataset_maestro_COMPLETO.csv \
+            --out-json data/latest_snapshot.json \
+            --publish-url "$AGROIA_PUBLISH_URL" \
+            --admin-token "$AGROIA_ADMIN_TOKEN"
+
+      - name: Guardar snapshot generado como artifact de respaldo
+        uses: actions/upload-artifact@v4
+        with:
+          name: agroia-latest-snapshot
+          path: data/latest_snapshot.json
+          retention-days: 30

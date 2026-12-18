@@ -1,3 +1,84 @@
+/**
+ * data/market-data.ts — Extensión retrocompatible de MarketDataPayload
+ *
+ * Agregar estas 4 interfaces y las 4 propiedades opcionales dentro de
+ * `MarketDataPayload` en `data/market-data.ts`.
+ * No rompe ningún componente ni snapshot existente en Neon Postgres.
+ */
+
+export interface ModelDriverItem {
+  feature: string;
+  label: string;
+  impact: number;
+  direction: "ALCISTA" | "BAJISTA" | "NEUTRA";
+}
+
+export interface CactuWeeklyData {
+  fuente: string;
+  fecha: string;
+  ars_50kg_iva_incl: number;
+  usd_50kg_sin_iva: number;
+  usd_tn_sin_iva: number;
+  tc_aplicado: number;
+  var_semanal_ars_pct: number;
+  var_semanal_usd_pct: number;
+}
+
+export interface AgroIASignalData {
+  as_of_week: string;
+  posicion: "ALCISTA" | "NEUTRA" | "BAJISTA";
+  conviccion: "ALTA" | "MEDIA" | "NEUTRA";
+  prob_modelo_a_corto: number;
+  prob_modelo_a_1s: number;
+  prob_modelo_a_2s: number;
+  prob_modelo_b_4s: number;
+  drivers_corto_plazo: ModelDriverItem[];
+  drivers_estructurales: ModelDriverItem[];
+  z_brecha_londres5_52s: number;
+  drift_real_12s_pct: number;
+  override_mode?: "AUTO" | "ALCISTA" | "NEUTRA" | "BAJISTA";
+  manual_override_note?: string;
+}
+
+export interface FobComparisonData {
+  titulo: string;
+  aclaracion: string;
+  tc_referencia: number;
+  londres_5_blanco: {
+    usd_tn: number;
+    ars_50kg: number;
+    brecha_vs_cactu_ars: number;
+    brecha_vs_cactu_pct: number;
+  };
+  ny_11_crudo: {
+    cents_lb: number;
+    usd_tn: number;
+    ars_50kg: number;
+    brecha_vs_cactu_ars: number;
+    brecha_vs_cactu_pct: number;
+  };
+}
+
+export interface GlobalBalanceData {
+  origen: string;
+  stock_inicial_mtn: number | null;
+  produccion_estimada_mtn: number | null;
+  consumo_esperado_mtn: number | null;
+  stock_final_estimado_mtn: number | null;
+  sesgo: "ALCISTA" | "NEUTRO" | "BAJISTA";
+  nota: string;
+}
+
+/**
+ * En `MarketDataPayload` (data/market-data.ts), sumar estas 4 claves opcionales:
+ *
+ *   cactuWeekly?: CactuWeeklyData;
+ *   agroiaSignal?: AgroIASignalData;
+ *   fobComparison?: FobComparisonData;
+ *   globalBalance?: GlobalBalanceData;
+ */
+
+
 export interface MarketHistoryPoint {
   date: string;
   displayDate: string;
@@ -68,6 +149,10 @@ export interface MarketDataPayload {
   macroIndicators: MacroIndicator[];
   internationalContracts: InternationalContract[];
   history: MarketHistoryPoint[];
+  cactuWeekly?: CactuWeeklyData;
+  agroiaSignal?: AgroIASignalData;
+  fobComparison?: FobComparisonData;
+  globalBalance?: GlobalBalanceData;
 }
 
 export const DEFAULT_MARKET_DATA: MarketDataPayload = {
