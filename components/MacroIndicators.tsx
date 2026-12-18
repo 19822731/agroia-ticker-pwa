@@ -28,7 +28,7 @@ export default function MacroIndicators({ indicators }: MacroIndicatorsProps) {
             Fundamentos Globales · USDA
           </h3>
           <a
-            href="https://dashboard.agro-ia.com"
+            href="https://agroia-dashboard.vercel.app"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#0071E3] hover:underline"
