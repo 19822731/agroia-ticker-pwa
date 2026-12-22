@@ -1,23 +1,35 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
+
+export const dynamic = "force-dynamic";
 
 /**
  * app/api/sync-models/route.ts
  * Dispara on-demand el workflow de GitHub Actions que ejecuta
  * `scripts/agroia_sync_and_models.py` y publica el nuevo snapshot en `/api/market-data`.
  *
- * Variables de entorno requeridas en Vercel:
- *   - AGROIA_ADMIN_TOKEN   (mismo token usado en /admin y /api/market-data)
- *   - GITHUB_DISPATCH_PAT  (Personal Access Token con permiso actions:write)
- *   - GITHUB_REPO_OWNER    (ej: "19822731")
- *   - GITHUB_REPO_NAME     (ej: "agroia-ticker-pwa")
- *   - GITHUB_WORKFLOW_FILE (ej: "agroia_weekly_sync.yml")
+ * Acepta autenticación por:
+ *   1. Cookie de sesión del panel `/admin` (isAdminAuthenticated)
+ *   2. Header `Authorization: Bearer <AGROIA_ADMIN_TOKEN>`
  */
 
-export async function POST(req: NextRequest) {
+function hasValidBearerToken(req: NextRequest): boolean {
   const expectedToken = process.env.AGROIA_ADMIN_TOKEN;
+  if (!expectedToken) return false;
   const authHeader = req.headers.get("authorization") || "";
+  const prefix = "Bearer ";
+  if (!authHeader.startsWith(prefix)) return false;
+  const candidate = authHeader.slice(prefix.length);
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(expectedToken);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
-  if (expectedToken && authHeader !== `Bearer ${expectedToken}`) {
+export async function POST(req: NextRequest) {
+  const authed = (await isAdminAuthenticated()) || hasValidBearerToken(req);
+  if (!authed) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
@@ -28,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   if (!pat) {
     return NextResponse.json(
-      { error: "Falta configurar GITHUB_DISPATCH_PAT en las variables de entorno." },
+      { error: "Falta configurar GITHUB_DISPATCH_PAT en las variables de entorno de Vercel." },
       { status: 500 }
     );
   }

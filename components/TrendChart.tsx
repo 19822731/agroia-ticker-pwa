@@ -67,14 +67,18 @@ export default function TrendChart({ data }: TrendChartProps) {
       ? displayPoint.predictedPrice
       : displayPoint.spotPrice;
 
+  const hasForecast = forecastIndexStart >= 0;
+
   return (
-    <section className="px-5 pt-2 pb-1">
+    <section className="px-1 pt-2 pb-1">
       {/* Subtle interactive readout */}
       <div className="flex items-center justify-between text-[11px] mb-1">
         <span className="text-[#86868B] font-medium">
           {activePoint
-            ? `${activePoint.displayDate} ${activePoint.isForecast ? "· Proyección" : "· Spot"}`
-            : "Evolución 14 días + proyección 7d"}
+            ? `${activePoint.displayDate} ${activePoint.isForecast ? "· Proyección" : "· CACTU"}`
+            : hasForecast
+            ? "Evolución 14 días + proyección 7d"
+            : `Evolución semanal CACTU (${actualPoints.length} sem)`}
         </span>
         <span className="font-semibold text-[#1D1D1F] tabular-nums-strict">
           ${displayVal.toLocaleString("es-AR")}
@@ -192,12 +196,20 @@ export default function TrendChart({ data }: TrendChartProps) {
       {/* Minimal X-axis labels */}
       <div className="flex items-center justify-between text-[10px] font-medium text-[#86868B] mt-0.5">
         <span>{data[0]?.displayDate}</span>
-        <span className="text-[#0071E3]">
-          Spot · {actualPoints[lastActualIdx]?.displayDate}
-        </span>
-        <span className="text-[#B45309]">
-          Est. · {data[data.length - 1]?.displayDate}
-        </span>
+        {hasForecast ? (
+          <>
+            <span className="text-[#0071E3]">
+              Spot · {actualPoints[lastActualIdx]?.displayDate}
+            </span>
+            <span className="text-[#B45309]">
+              Est. · {data[data.length - 1]?.displayDate}
+            </span>
+          </>
+        ) : (
+          <span className="text-[#0071E3]">
+            Última · {actualPoints[lastActualIdx]?.displayDate}
+          </span>
+        )}
       </div>
     </section>
   );

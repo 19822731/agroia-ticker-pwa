@@ -95,19 +95,63 @@ async function fetchDolarMayorista(): Promise<Partial<InternationalContract> | n
   }
 }
 
+async function fetchSugarLondon5(): Promise<Partial<InternationalContract> | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const res = await fetch("https://scanner.tradingview.com/futures/scan", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; AgroIA-Ticker/2.0)",
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          symbols: { tickers: ["ICEEUR:W1!"], query: { types: [] } },
+          columns: ["close", "change"],
+        }),
+        next: { revalidate: 900 },
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      const row = json?.data?.[0]?.d;
+      const price = typeof row?.[0] === "number" ? row[0] : null;
+      const pct = typeof row?.[1] === "number" ? row[1] : 0;
+      if (price === null || Number.isNaN(price)) return null;
+      const sign = pct > 0 ? "+" : "";
+      return {
+        price: price.toFixed(2),
+        change: `${sign}${pct.toFixed(2)}%`,
+        trend: pct > 0.05 ? "up" : pct < -0.05 ? "down" : "flat",
+        isLive: true,
+        updatedAt: new Date().toISOString(),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+}
+
 export interface LiveMarketFeeds {
   ny11: Partial<InternationalContract> | null;
+  london5: Partial<InternationalContract> | null;
   dolar: Partial<InternationalContract> | null;
 }
 
 export async function fetchLiveMarketFeeds(): Promise<LiveMarketFeeds> {
-  const [ny11Res, dolarRes] = await Promise.allSettled([
+  const [ny11Res, london5Res, dolarRes] = await Promise.allSettled([
     fetchSugarNY11(),
+    fetchSugarLondon5(),
     fetchDolarMayorista(),
   ]);
 
   return {
     ny11: ny11Res.status === "fulfilled" ? ny11Res.value : null,
+    london5: london5Res.status === "fulfilled" ? london5Res.value : null,
     dolar: dolarRes.status === "fulfilled" ? dolarRes.value : null,
   };
 }
@@ -116,7 +160,7 @@ export function applyLiveMarketFeeds(
   baseContracts: InternationalContract[],
   feeds: LiveMarketFeeds
 ): { contracts: InternationalContract[]; liveMarketsUpdatedAt?: string } {
-  const { ny11, dolar } = feeds;
+  const { ny11, london5, dolar } = feeds;
   let anyLive = false;
   const updated = baseContracts.map((contract) => {
     const codeUpper = contract.code.toUpperCase();
@@ -125,6 +169,13 @@ export function applyLiveMarketFeeds(
       return {
         ...contract,
         ...ny11,
+      };
+    }
+    if (london5 && (codeUpper.includes("LSU") || contract.name.includes("#5"))) {
+      anyLive = true;
+      return {
+        ...contract,
+        ...london5,
       };
     }
     if (dolar && (codeUpper.includes("USD") || contract.name.toLowerCase().includes("dólar"))) {

@@ -169,7 +169,7 @@ export async function getStoredMarketSnapshot(): Promise<MarketDataPayload> {
     : DEFAULT_MARKET_DATA;
 
   if (historyRows.length > 0) {
-    const actuals = historyRows.filter((r) => !r.is_forecast).slice(-8);
+    const actuals = historyRows.filter((r) => !r.is_forecast).slice(-12);
     const forecasts = historyRows.filter((r) => r.is_forecast).slice(0, 4);
     const merged: MarketHistoryPoint[] = [...actuals, ...forecasts].map((r) => ({
       date: r.price_date,
@@ -247,6 +247,46 @@ export async function saveMarketSnapshot(
       VALUES (${isoNow}, ${updatedBy}, ${JSON.stringify(normalized)}::jsonb)
     `,
   ]);
+
+  return getStoredMarketSnapshot();
+}
+
+export async function saveSyncedMarketSnapshot(
+  payload: MarketDataPayload,
+  weeklyHistory?: Array<{ date: string; spotPrice: number }>,
+  updatedBy = "github-actions"
+): Promise<MarketDataPayload> {
+  await ensureSchema();
+  const sql = getSql();
+
+  const isoNow = new Date().toISOString();
+  const normalized: MarketDataPayload = {
+    ...payload,
+    lastUpdated: isoNow,
+  };
+
+  if (weeklyHistory && weeklyHistory.length >= 2) {
+    // Reemplaza la serie histórica por las semanas reales de CACTU (sin interpolaciones artificiales)
+    await sql`DELETE FROM price_history`;
+    await Promise.all(
+      weeklyHistory.map((pt) =>
+        sql`
+          INSERT INTO price_history (price_date, spot_price, predicted_price, is_forecast)
+          VALUES (${pt.date}, ${Math.round(pt.spotPrice)}, ${null}, FALSE)
+          ON CONFLICT (price_date)
+          DO UPDATE SET
+            spot_price = EXCLUDED.spot_price,
+            predicted_price = NULL,
+            is_forecast = FALSE
+        `
+      )
+    );
+  }
+
+  await sql`
+    INSERT INTO market_snapshots (updated_at, updated_by, payload)
+    VALUES (${isoNow}, ${updatedBy}, ${JSON.stringify(normalized)}::jsonb)
+  `;
 
   return getStoredMarketSnapshot();
 }

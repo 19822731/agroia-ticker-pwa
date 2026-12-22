@@ -271,6 +271,15 @@ export const DEFAULT_MARKET_DATA: MarketDataPayload = {
       isLive: false,
     },
   ],
+  globalBalance: {
+    origen: "Inteligencia Comercial Agro-IA · USDA FAS PSD",
+    stock_inicial_mtn: 34.9,
+    produccion_estimada_mtn: 181.0,
+    consumo_esperado_mtn: 175.4,
+    stock_final_estimado_mtn: 40.5,
+    sesgo: "BAJISTA",
+    nota: "Superávit global estimado +5,6 Mt (stock/consumo 23,1%). Editable desde /admin.",
+  },
   history: [
     { date: "2026-11-15", displayDate: "15 Nov", spotPrice: 24100 },
     { date: "2026-11-17", displayDate: "17 Nov", spotPrice: 24150 },

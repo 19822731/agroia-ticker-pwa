@@ -94,17 +94,32 @@ export default function AdminSyncAndBalancePanel({
     field: keyof typeof balance,
     raw: string
   ) => {
+    const nextBalance = {
+      ...balance,
+      [field]:
+        field === "sesgo" || field === "nota" || field === "origen"
+          ? raw
+          : raw.trim() === ""
+          ? null
+          : Number(raw),
+    };
+    if (
+      field !== "stock_final_estimado_mtn" &&
+      nextBalance.stock_inicial_mtn !== null &&
+      nextBalance.produccion_estimada_mtn !== null &&
+      nextBalance.consumo_esperado_mtn !== null
+    ) {
+      nextBalance.stock_final_estimado_mtn = Number(
+        (
+          nextBalance.stock_inicial_mtn +
+          nextBalance.produccion_estimada_mtn -
+          nextBalance.consumo_esperado_mtn
+        ).toFixed(2)
+      );
+    }
     onChange({
       ...market,
-      globalBalance: {
-        ...balance,
-        [field]:
-          field === "sesgo" || field === "nota" || field === "origen"
-            ? raw
-            : raw.trim() === ""
-            ? null
-            : Number(raw),
-      },
+      globalBalance: nextBalance,
     });
   };
 

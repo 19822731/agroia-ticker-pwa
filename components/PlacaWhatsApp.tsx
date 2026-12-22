@@ -158,7 +158,7 @@ function drawCupertinoPlaca(
   curY += 216;
 
   // ═══════════════════════════════════════════
-  // SECTION 2: WHITE CARD — PROYECCIÓN 7 DÍAS
+  // SECTION 2: WHITE CARD — INDICADOR AGRO-IA (O PROYECCIÓN)
   // ═══════════════════════════════════════════
   const cardW = W - pad * 2;
   ctx.save();
@@ -173,57 +173,102 @@ function drawCupertinoPlaca(
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#1D1D1F";
-  ctx.font = `700 22px ${FONT}`;
-  ctx.fillText(
-    `Proyección Agro-IA · ${data.agroiaForecast.horizon || "7 días"}`,
-    pad + 34,
-    curY + 46
-  );
+  const sig = data.agroiaSignal;
+  const activePos =
+    sig?.override_mode && sig.override_mode !== "AUTO"
+      ? sig.override_mode
+      : sig?.posicion;
 
-  const sentMap: Record<string, { label: string; bg: string; fg: string }> = {
-    alcista: { label: "Sesgo Alcista", bg: "#E6F4EA", fg: "#137333" },
-    bajista: { label: "Sesgo Bajista", bg: "#FEF3C7", fg: "#B45309" },
-    lateral: { label: "Sesgo Lateral", bg: "#EFEFF4", fg: "#515154" },
-  };
-  const sent = sentMap[data.agroiaForecast.sentiment] || sentMap.lateral;
-  roundRect(W - pad - 204, curY + 20, 174, 38, 19);
-  ctx.fillStyle = sent.bg;
-  ctx.fill();
-  ctx.fillStyle = sent.fg;
-  ctx.font = `700 18px ${FONT}`;
-  ctx.textAlign = "center";
-  ctx.fillText(sent.label, W - pad - 117, curY + 45);
+  if (sig && activePos) {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1D1D1F";
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText("Indicador de Presión Agro-IA (USD) · Modelos A+B", pad + 34, curY + 46);
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#1D1D1F";
-  ctx.font = `800 56px ${FONT}`;
-  ctx.fillText(
-    "$" + data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR"),
-    pad + 34,
-    curY + 114
-  );
+    const posMap: Record<string, { label: string; bg: string; fg: string }> = {
+      ALCISTA: { label: "Presión Alcista", bg: "#E6F4EA", fg: "#137333" },
+      BAJISTA: { label: "Presión Bajista", bg: "#FEE2E2", fg: "#B91C1C" },
+      NEUTRA: { label: "Posición Neutra", bg: "#FEF3C7", fg: "#B45309" },
+    };
+    const pStyle = posMap[activePos] || posMap.NEUTRA;
+    roundRect(W - pad - 224, curY + 20, 194, 38, 19);
+    ctx.fillStyle = pStyle.bg;
+    ctx.fill();
+    ctx.fillStyle = pStyle.fg;
+    ctx.font = `700 18px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText(pStyle.label, W - pad - 127, curY + 45);
 
-  ctx.fillStyle = "#6E6E73";
-  ctx.font = `600 23px ${FONT}`;
-  ctx.fillText(
-    `Banda: $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")} – $${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")}`,
-    pad + 290,
-    curY + 108
-  );
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1D1D1F";
+    ctx.font = `800 44px ${FONT}`;
+    ctx.fillText(`Mod. A (1-2s): ${sig.prob_modelo_a_corto.toFixed(1)}%`, pad + 34, curY + 110);
 
-  ctx.fillStyle = "#6E6E73";
-  ctx.font = `400 19px ${FONT}`;
-  const summaryLines = wrapText(ctx, data.agroiaForecast.sentimentSummary, cardW - 68);
-  summaryLines.slice(0, 2).forEach((line, i) => {
-    ctx.fillText(line, pad + 34, curY + 150 + i * 24);
-  });
+    ctx.fillStyle = "#0071E3";
+    ctx.font = `800 44px ${FONT}`;
+    ctx.fillText(`Mod. B (4s): ${sig.prob_modelo_b_4s.toFixed(1)}%`, pad + 510, curY + 110);
+
+    ctx.fillStyle = "#6E6E73";
+    ctx.font = `500 19px ${FONT}`;
+    const cactuUsdLine = data.cactuWeekly
+      ? `CACTU USD ${data.cactuWeekly.usd_50kg_sin_iva.toFixed(2)} / bolsa s/IVA · T/C $${Math.round(
+          data.cactuWeekly.tc_aplicado
+        ).toLocaleString("es-AR")} · Var. USD ${data.cactuWeekly.var_semanal_usd_pct >= 0 ? "+" : ""}${data.cactuWeekly.var_semanal_usd_pct.toFixed(2)}%`
+      : data.agroiaForecast.sentimentSummary;
+    ctx.fillText(sig.manual_override_note || cactuUsdLine, pad + 34, curY + 158);
+  } else {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1D1D1F";
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText(
+      `Proyección Agro-IA · ${data.agroiaForecast.horizon || "7 días"}`,
+      pad + 34,
+      curY + 46
+    );
+
+    const sentMap: Record<string, { label: string; bg: string; fg: string }> = {
+      alcista: { label: "Sesgo Alcista", bg: "#E6F4EA", fg: "#137333" },
+      bajista: { label: "Sesgo Bajista", bg: "#FEF3C7", fg: "#B45309" },
+      lateral: { label: "Sesgo Lateral", bg: "#EFEFF4", fg: "#515154" },
+    };
+    const sent = sentMap[data.agroiaForecast.sentiment] || sentMap.lateral;
+    roundRect(W - pad - 204, curY + 20, 174, 38, 19);
+    ctx.fillStyle = sent.bg;
+    ctx.fill();
+    ctx.fillStyle = sent.fg;
+    ctx.font = `700 18px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText(sent.label, W - pad - 117, curY + 45);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1D1D1F";
+    ctx.font = `800 56px ${FONT}`;
+    ctx.fillText(
+      "$" + data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR"),
+      pad + 34,
+      curY + 114
+    );
+
+    ctx.fillStyle = "#6E6E73";
+    ctx.font = `600 23px ${FONT}`;
+    ctx.fillText(
+      `Banda: $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")} – $${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")}`,
+      pad + 290,
+      curY + 108
+    );
+
+    ctx.fillStyle = "#6E6E73";
+    ctx.font = `400 19px ${FONT}`;
+    const summaryLines = wrapText(ctx, data.agroiaForecast.sentimentSummary, cardW - 68);
+    summaryLines.slice(0, 2).forEach((line, i) => {
+      ctx.fillText(line, pad + 34, curY + 150 + i * 24);
+    });
+  }
 
   curY += 222;
 
   // ═══════════════════════════════════════════
-  // SECTION 3: APPLE WALLET PASS — PRD DIRECTO
+  // SECTION 3: DARK CARD — FOB TUCUMÁN VS FOB PUERTO (O WALLET PRD)
   // ═══════════════════════════════════════════
   const walletGrad = ctx.createLinearGradient(pad, curY, W - pad, curY + 136);
   walletGrad.addColorStop(0, "#1D1D1F");
@@ -232,40 +277,74 @@ function drawCupertinoPlaca(
   ctx.fillStyle = walletGrad;
   ctx.fill();
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#A1A1A6";
-  ctx.font = `700 18px ${FONT}`;
-  ctx.fillText("PRECIO DIRECTO SUGERIDO · PRD AGRO-IA", pad + 34, curY + 42);
+  const fob = data.fobComparison;
+  if (fob) {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#A1A1A6";
+    ctx.font = `700 18px ${FONT}`;
+    ctx.fillText("FOB TUCUMÁN VS. FOB PUERTO (ARS / 50 KG)", pad + 34, curY + 40);
 
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `800 52px ${FONT}`;
-  ctx.fillText(
-    "$" + data.directTradingBenefit.suggestedDirectPrice.toLocaleString("es-AR"),
-    pad + 34,
-    curY + 102
-  );
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `800 34px ${FONT}`;
+    ctx.fillText(
+      `Londres #5: $${Math.round(fob.londres_5_blanco.ars_50kg).toLocaleString("es-AR")}`,
+      pad + 34,
+      curY + 86
+    );
 
-  ctx.textAlign = "right";
-  roundRect(W - pad - 280, curY + 28, 246, 38, 19);
-  ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
-  ctx.fill();
-  ctx.fillStyle = "#34D399";
-  ctx.font = `700 19px ${FONT}`;
-  ctx.textAlign = "center";
-  ctx.fillText(
-    `-$${data.directTradingBenefit.estimatedSavingsPerTruckload.toLocaleString("es-AR")} / equipo`,
-    W - pad - 157,
-    curY + 53
-  );
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#34D399";
+    ctx.font = `700 24px ${FONT}`;
+    ctx.fillText(
+      `NY #11: $${Math.round(fob.ny_11_crudo.ars_50kg).toLocaleString("es-AR")}`,
+      W - pad - 34,
+      curY + 84
+    );
 
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#D1D1D6";
-  ctx.font = `500 20px ${FONT}`;
-  ctx.fillText(
-    `Ahorro $${data.directTradingBenefit.estimatedSavingsPerBag.toLocaleString("es-AR")} / bolsa sin intermediación`,
-    W - pad - 34,
-    curY + 100
-  );
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#D1D1D6";
+    ctx.font = `500 17px ${FONT}`;
+    ctx.fillText(
+      `Sin descontar flete ni costos hasta puerto · T/C $${Math.round(fob.tc_referencia).toLocaleString("es-AR")}`,
+      pad + 34,
+      curY + 116
+    );
+  } else {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#A1A1A6";
+    ctx.font = `700 18px ${FONT}`;
+    ctx.fillText("PRECIO DIRECTO SUGERIDO · PRD AGRO-IA", pad + 34, curY + 42);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `800 52px ${FONT}`;
+    ctx.fillText(
+      "$" + data.directTradingBenefit.suggestedDirectPrice.toLocaleString("es-AR"),
+      pad + 34,
+      curY + 102
+    );
+
+    ctx.textAlign = "right";
+    roundRect(W - pad - 280, curY + 28, 246, 38, 19);
+    ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
+    ctx.fill();
+    ctx.fillStyle = "#34D399";
+    ctx.font = `700 19px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.fillText(
+      `-$${data.directTradingBenefit.estimatedSavingsPerTruckload.toLocaleString("es-AR")} / equipo`,
+      W - pad - 157,
+      curY + 53
+    );
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#D1D1D6";
+    ctx.font = `500 20px ${FONT}`;
+    ctx.fillText(
+      `Ahorro $${data.directTradingBenefit.estimatedSavingsPerBag.toLocaleString("es-AR")} / bolsa sin intermediación`,
+      W - pad - 34,
+      curY + 100
+    );
+  }
 
   curY += 162;
 
@@ -437,10 +516,16 @@ export default function PlacaWhatsApp({ data }: PlacaWhatsAppProps) {
     if (!canvasRef.current) return;
     track("placa_shared");
 
+    const sig = data.agroiaSignal;
+    const activePos =
+      sig?.override_mode && sig.override_mode !== "AUTO" ? sig.override_mode : sig?.posicion;
     const caption =
       `📊 *Agro-IA | Cotización del Azúcar*\n` +
-      `📍 *Spot:* $${data.spotPrice.value.toLocaleString("es-AR")} (${data.spotPrice.commercialTerms})\n` +
-      `📈 *Proyección 7d:* $${data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR")} (Banda $${data.agroiaForecast.priceRange.min.toLocaleString("es-AR")}–$${data.agroiaForecast.priceRange.max.toLocaleString("es-AR")})\n` +
+      `📍 *CACTU (50 kg IVA incl.):* $${data.spotPrice.value.toLocaleString("es-AR")}` +
+      (data.cactuWeekly ? ` · USD ${data.cactuWeekly.usd_50kg_sin_iva.toFixed(2)} s/IVA\n` : `\n`) +
+      (sig && activePos
+        ? `📈 *Presión Agro-IA (USD):* ${activePos} (Mod. A ${sig.prob_modelo_a_corto.toFixed(1)}% · Mod. B ${sig.prob_modelo_b_4s.toFixed(1)}%)\n`
+        : `📈 *Proyección 7d:* $${data.agroiaForecast.nextWeekPrice.toLocaleString("es-AR")}\n`) +
       `📲 Ver en vivo: https://${appUrl}`;
 
     try {

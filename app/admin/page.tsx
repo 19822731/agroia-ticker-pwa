@@ -17,6 +17,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { MarketDataPayload } from "@/data/market-data";
+import AdminSyncAndBalancePanel from "@/components/AdminSyncAndBalancePanel";
 
 interface LeadRow {
   id: number;
@@ -360,7 +361,13 @@ export default function AdminPage() {
 
       {/* TAB 1: MARKET EDITOR */}
       {activeTab === "market" && market && (
-        <form onSubmit={handleSaveMarket} className="space-y-4">
+        <div className="space-y-4">
+          <AdminSyncAndBalancePanel
+            market={market}
+            onChange={setMarket}
+            onSynced={loadAdminData}
+          />
+          <form onSubmit={handleSaveMarket} className="space-y-4">
           {saveMessage && (
             <div
               className={`rounded-2xl px-4 py-3 text-[12px] font-semibold flex items-center gap-2 ${
@@ -719,7 +726,8 @@ export default function AdminPage() {
             {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
             <span>{saving ? "Publicando..." : "Publicar Cotización Ahora"}</span>
           </button>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* TAB 2: LEADS */}

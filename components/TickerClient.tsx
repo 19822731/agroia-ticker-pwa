@@ -413,7 +413,7 @@ export default function TickerClient({ initialData }: TickerClientProps) {
         {/* 8. TARJETAS CTA DESCRIPTIVAS (CON URLS REALES DE AGRO-IA) */}
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <a
-            href="https://agroia-dashboard.vercel.app/"
+            href="https://dashboard.agro-ia.com/"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("cta_inteligencia_comercial")}
